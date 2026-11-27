@@ -1,4 +1,18 @@
-.DS_Store
-__pycache__/
-*.pyc
-.cache/
+# GitHub에는 발표 실행 파일과 최신 대본만 게시한다.
+# 편집 원본, 공부 기록, 피드백, 참고 자료는 로컬에 보존한다.
+/*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+
+# 새 논문도 <paper-id>-seminar/ 아래의 동일한 공개 파일만 허용한다.
+!/*-seminar/
+/*-seminar/*
+!/*-seminar/index.html
+!/*-seminar/presentation.html
+!/*-seminar/part-1.html
+!/*-seminar/part-2.html
+!/*-seminar/SPEAKER_SCRIPT.md
+!/*-seminar/SPEAKER_SCRIPT_PART1.md
+!/*-seminar/SPEAKER_SCRIPT_PART2.md
