@@ -26,7 +26,7 @@ Figure 1은 왼쪽에서 기존 방식 두 가지를 비교하고, 가운데와 
 
 먼저 긴 로봇 작업에서 어떤 문제가 생기는지 Figure 1의 왼쪽 위부터 보겠습니다.
 
-End-to-end VLA는 카메라 관측과 언어 지시를 받아 로봇 행동을 만듭니다. 행동을 생성하는 방식으로는 Diffusion Policy나 IMLE Policy, flow matching 기반 policy가 있습니다. 저자들이 지적하는 건 policy 하나가 행동 예측에 더해 목표를 해석하고, 장면을 파악하고, 여러 단계의 실행까지 조율해야 한다는 점입니다. 한 policy에 이렇게 많은 일이 모이면, 작업이 길어질수록 그 부담이 커집니다. 긴 작업에는 작업을 나누는 decomposition, 어디까지 했는지 아는 progress tracking, 실패했을 때의 failure recovery, 여러 기술을 잇는 skill composition이 필요하기 때문입니다. Figure 1의 왼쪽 위에서 저자들은 이 방식의 강점으로 로봇 동작의 실행을, 어려움으로 긴 작업에 필요한 추론을 짚습니다.
+End-to-end VLA는 카메라 관측과 언어 지시를 받아 로봇 행동을 만듭니다. 저자들이 지적하는 건 Diffusion Policy나 IMLE Policy, Flow-matching Policy와 같은 policy 하나가 행동 예측에 더해 목표를 해석하고, 장면을 파악하고, 여러 단계의 실행까지 조율해야 한다는 점입니다. 한 policy에 이렇게 많은 일이 모이면, 작업이 길어질수록 그 부담이 커집니다. 긴 작업에는 작업을 나누는 decomposition, 어디까지 했는지 아는 progress tracking, 실패했을 때의 failure recovery, 여러 기술을 잇는 skill composition이 필요하기 때문입니다. Figure 1의 왼쪽 위는 failure recovery가 어려운 상황을 보여주는 예시입니다. 물체를 집었다가 놓치면, end-to-end VLA가 상황에 맞춰 동작을 바꾸고 작업을 이어 가기 어렵다는 겁니다.
 
 **화면 3/4 · Agent + rigid skills**
 
