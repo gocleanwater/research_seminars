@@ -1,5 +1,5 @@
 # GitHub에는 발표 실행 파일과 최신 대본만 게시한다.
-# 편집 원본, 공부 기록, 피드백, 참고 자료는 로컬에 보존한다.
+# 편집 원본, 공부 기록, 피드백, 검토 이미지, 참고 자료는 로컬에 보존한다.
 /*
 !/.gitignore
 !/.nojekyll
@@ -16,3 +16,9 @@
 !/*-seminar/SPEAKER_SCRIPT.md
 !/*-seminar/SPEAKER_SCRIPT_PART1.md
 !/*-seminar/SPEAKER_SCRIPT_PART2.md
+
+# VLAs-as-Tools는 Part 없이 한 파일로 발표한다.
+# 게시: index.html(발표), SPEAKER_SCRIPT.md(대본).
+# presentation.html·part-1.html은 빌드가 함께 만드는 index.html과 같은 사본이라 게시하지 않는다.
+/vlas-as-tools-seminar/presentation.html
+/vlas-as-tools-seminar/part-*.html
