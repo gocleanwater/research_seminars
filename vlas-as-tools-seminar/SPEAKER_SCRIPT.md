@@ -38,9 +38,9 @@ End-to-end VLA는 카메라 관측과 언어 지시를 받아 로봇 행동을 �
 
 **화면 4/4 · VLAs-as-Tools**
 
-첫 번째 빨간 박스가 가운데 (b)의 VLM과 VLA tool입니다. 아래로 향하는 주황 화살표처럼 VLM Agent가 Grasp, Open, Place 같은 학습된 VLA tool을 부릅니다. 위로 향하는 청록 화살표는 tool에서 올라오는 progress feedback입니다. VLM은 여러 단계의 순서를 관리하고, 각 VLA는 범위가 정해진 동작을 하나씩 실행합니다.
+가운데에서 아래로 향하는 주황 화살표를 보시면, VLM이 Grasp, Open, Place 같은 VLA tool을 호출합니다. 위로 향하는 청록 화살표는 tool이 돌려주는 progress feedback입니다.
 
-오른쪽 (c)는 이 역할 분담을 시간 축으로 보여줍니다. 위의 VLM loop는 드물게 global planning을 하고, 아래의 VLA loop는 approach, grasp, re-grasp, place처럼 local execution을 촘촘히 이어갑니다. 오른쪽 위 두 번째 박스의 주황 화살표가 개입 시점입니다. 진행이 막히면 VLM이 계획을 다시 세웁니다. 아래 세 번째 박스에서는 다시 잡은 뒤 놓는 동작으로 이어집니다. 계획을 맡은 agent가 학습된 조작을 호출하고, 실행이 막히면 그 결과를 받아 다음 행동을 조정할 수 있다는 게 제안의 핵심입니다.
+오른쪽 그림은 이 과정을 시간 순서로 그린 겁니다. 아래쪽에서 VLA tool이 동작을 이어 가다가 진행이 막히면, 위로 향하는 주황 화살표처럼 VLM이 다음 동작을 다시 정합니다. 이 예시에서는 새 계획에 따라 물체를 다시 잡고 놓습니다.
 
 ## S012 · Research Questions and Hypotheses
 
