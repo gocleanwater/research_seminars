@@ -2,7 +2,7 @@
 
 ## S001 · VLAs-as-Tools
 
-오늘 소개할 논문은 VLAs-as-Tools입니다.
+오늘은 Towards Long-horizon Embodied Agents with Tool-Aligned Vision-Language-Action Models라는 논문에서 제안한 VLAs-as-Tools를 소개하겠습니다. 한 줄로 요약하면, VLM이 긴 로봇 작업을 계획하고 VLA를 tool로 호출해 실행하는 방법입니다.
 
 ## S005 · 왜 이 논문을 읽었나
 
