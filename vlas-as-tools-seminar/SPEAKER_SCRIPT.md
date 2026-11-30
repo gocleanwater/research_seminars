@@ -2,9 +2,19 @@
 
 ## S001 · VLAs-as-Tools
 
-오늘 소개할 논문은 VLAs-as-Tools입니다. 제목은 Towards Long-horizon Embodied Agents with Tool-Aligned Vision-Language-Action Models입니다. 여러 단계가 이어지는 긴 로봇 작업에서, 계획을 맡는 VLM agent가 학습된 VLA들을 tool처럼 호출하게 하자는 제안입니다.
+오늘 소개할 논문은 VLAs-as-Tools입니다. 지난 RLDX-1 발표에서 플러그를 꽂는 실험을 보다가 나온 질문이 이 논문을 읽게 된 계기였습니다.
 
-발표는 먼저 긴 작업에서 어떤 문제가 생기는지 보고, 저자들이 풀려는 두 질문을 정리합니다. 이어서 Figure 2를 따라 agent, interface, VLA tool이 어떻게 연결되는지 보고, 그 VLA를 학습시키는 TAPT로 넘어갑니다. 후반부에서는 전체 작업 성공률, invocation fidelity, ablation 순서로 실험을 읽고, RL 결과 앞에서는 Appendix D의 학습 식을 함께 봅니다. 결론과 저자가 밝힌 한계로 마무리한 뒤, Q&A 다음에 예상 질문과 보충 화면을 두었습니다.
+## S005 · 왜 이 논문을 읽었나
+
+지난번 RLDX-1 발표에서 플러그 삽입 실험을 봤습니다. 여러 기술을 결합한 모델이었지만, 정밀하게 방향을 맞추고 여러 동작을 이어 가야 하는 작업은 여전히 어려웠습니다. 실제 로봇의 플러그 삽입 성공률은 33.3%였습니다.
+
+그때 한 석사님이 이런 취지로 질문하셨습니다. 사람이라면 꽂기 전에 플러그 모양부터 보고 어느 방향으로 맞출지 생각하는데, 그런 순서를 VLM이 정하고 로봇에게 하나씩 시켜 보면 어떻겠냐는 이야기였습니다. 그 질문을 듣고 비슷한 접근을 찾아보다가 이 논문을 읽게 됐습니다.
+
+이 논문에서는 상위 VLM agent가 상황을 보고 작업 순서를 정한 뒤, 필요한 동작을 VLA에 맡깁니다. Codex나 Claude가 필요한 순간에 skill을 불러 쓰는 것처럼, 여기서는 agent가 집기나 옮기기를 맡은 VLA를 tool로 부릅니다. 저자들이 VLA tool-family interface라고 부르는 연결부를 통해 어떤 동작을 무엇에 할지 전달하고, 실행 중에는 진행 상태도 돌려받습니다. agent가 계획한 일을 실제 로봇 동작으로 이어 붙이는 방식이 흥미로워 이 논문을 발표하게 됐습니다. 그럼 기존 방식에서는 긴 작업이 왜 어려웠는지부터 보겠습니다.
+
+## S009 · Research Background
+
+먼저 기존 접근이 긴 작업에서 어디에 어려움을 겪는지 보겠습니다.
 
 ## S010 · 긴 작업의 두 부담
 
@@ -26,15 +36,23 @@ End-to-end VLA는 카메라 관측과 언어 지시를 받아 로봇 행동을 �
 
 오른쪽 (c)는 이 역할 분담을 시간 축으로 보여줍니다. 위의 VLM loop는 드물게 global planning을 하고, 아래의 VLA loop는 approach, grasp, re-grasp, place처럼 local execution을 촘촘히 이어갑니다. 실행 중 문제가 생기면 event trigger가 올라가고, 그때 VLM이 replan을 합니다. 저자들은 이를 “Reason globally, execute locally, recover when needed”로 요약합니다. 이 연결이 실제로 어떻게 동작하는지는 Figure 2에서 하나의 예시로 따라가겠습니다.
 
+## S012 · Research Questions and Hypotheses
+
+저자들이 풀려는 두 질문을 보고, 각 설계에서 어떤 효과를 기대하는지 연결해 보겠습니다.
+
 ## S011 · 두 가지 질문
 
-이 아이디어를 실현하려면 저자들은 두 가지 핵심 과제를 풀어야 한다고 말합니다.
+저자들이 제시한 두 과제를 실험에서 확인할 기대로 풀어 보면 이렇습니다. TAPT를 거치면 VLA가 호출 지시를 더 잘 따를 수 있고, 이런 VLA를 interface로 연결하면 agent가 긴 작업을 더 잘 끝낼 수 있다는 것입니다.
 
 첫 번째는 VLA를 믿고 호출할 수 있는 tool로 만드는 일입니다. 저자들에 따르면 기존 VLA의 실행은 호출된 지시보다 장면에서 익숙한 단서, 시범 데이터의 반복 패턴, 시각 맥락에 끌릴 수 있습니다. 또 특정 작업에 맞춰 fine-tuning하면 사전학습에서 얻은 의미 이해가 약해질 수 있습니다. 이 문제에 대한 답이 Tool-Aligned Post-Training, 줄여서 TAPT입니다.
 
 두 번째는 이렇게 만든 tool들을 agent에 통합하는 일입니다. agent가 어떤 tool에 어떤 subtask를 맡겼는지 명시적으로 보내고, tool은 실행 중 상태를 돌려줘야 agent가 개입할 시점을 알 수 있습니다. 이를 위한 설계가 VLA tool-family interface입니다.
 
 발표에서는 Figure 2로 interface의 흐름을 먼저 보고, 그 흐름에 맞게 VLA를 학습시키는 TAPT로 넘어가겠습니다.
+
+## S019 · Method
+
+Figure 2에서 그릇을 서랍에 넣는 과정부터 보겠습니다.
 
 ## S020 · Figure 2: 호출과 피드백
 
@@ -172,9 +190,13 @@ Table 3과 Table 4에서 TAPT는 IA SFT, IA Post-train, residual adapters를 모
 
 저자들에 따르면 runtime monitor는 threshold 하나만 보지 않습니다. 연속된 샘플을 smoothing하고, 일정 시점 전과 비교한 progress 증가량, 즉 최근의 변화를 함께 봅니다. 그래서 완료 기준에 못 미친 채 증가가 멈추면 replanning을 요청합니다. 실패가 최종적으로 확정되기 전에 agent가 개입할 시점을 알 수 있는 것입니다. 이것이 Figure 2의 Progress monitor가 고르는 세 가지, continue, advance, replan의 실제 모습입니다.
 
+## S039 · Experiments and Evaluation
+
+이제 이 구조가 실제로 얼마나 잘 작동했는지 실험을 보겠습니다.
+
 ## S040 · 실험의 세 질문
 
-이제 실험입니다. 저자들은 실험으로 세 가지를 묻습니다.
+저자들은 실험으로 세 가지를 묻습니다.
 
 첫째, VLAs-as-Tools로 긴 작업을 더 잘 끝내는가입니다. 이 질문은 전체 작업의 success rate로 봅니다. 여기서 성공은 중간 subtask 하나가 아니라, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
 
@@ -304,6 +326,26 @@ Table 3에서 첫 줄은 TAPT 구성이 하나도 없는 executor, 마지막 줄
 
 저자들은 executor가 요청된 호출을 더 자주 따르고, 원래 학습 작업으로 되돌아가는 경향이 줄었다고 해석합니다. 전체 TAPT 뒤에도 Faithful Rate는 두 backbone 모두 54% 수준입니다.
 
+## S047 · Figure 5: 실패 복구
+
+Figure 5는 실패 복구의 정성 사례입니다. 지시는 모카포트 두 개를 스토브 위에 올리는 것입니다.
+
+위 줄 SFT baseline에서는 저자 설명에 따르면 왼쪽 모카포트를 떨어뜨린 뒤에도 원래 궤적을 계속 이어가고, 노란 띠처럼 외부 계획 없이 복구하지 못해 Task fail로 끝납니다.
+
+아래 줄 TAPT + Agent Loop에서는 각 장면 아래에 호출이 적혀 있습니다. Release(left moka pot) 다음, 빨간 글씨로 표시된 Reach(right moka pot)부터 노란 띠가 시작되고, 띠에는 progress 이상이 agent의 replanning을 일으켜 subtask를 회복했다고 적혀 있습니다. 호출은 Drawback(reach), 다시 Reach(right moka pot), Grasp(right moka pot)로 이어지고, Move(on the stove)와 Release(right moka pot)로 작업을 마칩니다. 저자들은 본문에서 agent가 progress feedback으로 실패한 잡기를 감지하고, 물러난 뒤 해당 VLA tool을 다시 호출했다고 설명합니다. 그리고 이것을 실행 오류가 긴 작업 전체로 번지지 않고 해당 subtask 안의 국소적인 수정으로 해결된 사례로 제시합니다.
+
+## S048 · Table 14: VLM 호출 수
+
+Figure 5처럼 progress가 replanning을 일으키는 구조라면, 상위 VLM은 실제로 얼마나 자주 불리게 될까요? Appendix E.2의 Table 14가 이것을 셉니다. 비교하는 두 방식은 VLM이 5 step마다 실행을 직접 확인하는 Direct VLM monitoring과, interface에서 progress가 replanning을 요청할 때만 VLM을 부르는 방식입니다. 두 방식 모두 처음 계획을 세우는 호출은 빼고, 실행 중의 호출만 episode 평균으로 셉니다.
+
+주황 상자의 OpenVLA-OFT 줄에서 청록 상자의 두 호출 수를 보면, 호출은 평균 58.2회에서 0.304회로 줄었습니다. 로봇이 응답을 기다리며 멈추는 구조라면 대기 시간도 줄 수 있습니다. 전체 작업 시간은 이 실험에서 따로 측정하지 않았습니다.
+
+왼쪽의 Intervene Freq.는 replanning을 한 번이라도 요청한 episode의 비율로 12.2%이고, Replan SR은 그 episode들 가운데 최종 성공한 비율로 34.4%입니다. 두 값은 분모가 다릅니다. 저자들은 structured progress feedback이 적은 VLM 호출로 복구를 돕는다고 해석합니다.
+
+## S049 · Ablation
+
+이제 Table 4에서 각 구성을 켜고 끌 때 성공률이 어떻게 달라지는지 보겠습니다.
+
 ## S046 · Table 4: Ablation
 
 **화면 1/3 · TAPT 구성을 하나씩**
@@ -324,31 +366,21 @@ Table 3에서 첫 줄은 TAPT 구성이 하나도 없는 executor, 마지막 줄
 
 같은 interface라도 학습하지 않은 executor에 붙이면 떨어지고, TAPT로 맞춘 executor에 붙이면 오른 것입니다. 저자들은 planner로 감싸는 것만으로는 정렬되지 않은 executor를 믿을 수 있게 만들 수 없고, 호출에 맞춘 실행과 양방향 agent–tool interaction이 상호보완적이라고 해석합니다.
 
-## S047 · Figure 5: 실패 복구
+## S054 · Conclusion
 
-Figure 5는 실패 복구의 정성 사례입니다. 지시는 모카포트 두 개를 스토브 위에 올리는 것입니다.
+전체 작업 성공률과 호출 지시 준수 결과를 정리하겠습니다.
 
-위 줄 SFT baseline에서는 저자 설명에 따르면 왼쪽 모카포트를 떨어뜨린 뒤에도 원래 궤적을 계속 이어가고, 노란 띠처럼 외부 계획 없이 복구하지 못해 Task fail로 끝납니다.
+## S050 · 주요 결과 정리
 
-아래 줄 TAPT + Agent Loop에서는 각 장면 아래에 호출이 적혀 있습니다. Release(left moka pot) 다음, 빨간 글씨로 표시된 Reach(right moka pot)부터 노란 띠가 시작되고, 띠에는 progress 이상이 agent의 replanning을 일으켜 subtask를 회복했다고 적혀 있습니다. 호출은 Drawback(reach), 다시 Reach(right moka pot), Grasp(right moka pot)로 이어지고, Move(on the stove)와 Release(right moka pot)로 작업을 마칩니다. 저자들은 본문에서 agent가 progress feedback으로 실패한 잡기를 감지하고, 물러난 뒤 해당 VLA tool을 다시 호출했다고 설명합니다. 그리고 이것을 실행 오류가 긴 작업 전체로 번지지 않고 해당 subtask 안의 국소적인 수정으로 해결된 사례로 제시합니다.
-
-## S048 · Table 14: VLM 호출 수
-
-Figure 5처럼 progress가 replanning을 일으키는 구조라면, 상위 VLM은 실제로 얼마나 자주 불리게 될까요? Appendix E.2의 Table 14가 이것을 셉니다. 비교하는 두 방식은 VLM이 5 step마다 실행을 직접 확인하는 Direct VLM monitoring과, interface에서 progress가 replanning을 요청할 때만 VLM을 부르는 방식입니다. 두 방식 모두 처음 계획을 세우는 호출은 빼고, 실행 중의 호출만 episode 평균으로 셉니다.
-
-주황 상자의 OpenVLA-OFT 줄에서 청록 상자의 두 호출 수를 보면, 호출은 평균 58.2회에서 0.304회로 줄었습니다. 로봇이 응답을 기다리며 멈추는 구조라면 대기 시간도 줄 수 있습니다. 전체 작업 시간은 이 실험에서 따로 측정하지 않았습니다.
-
-왼쪽의 Intervene Freq.는 replanning을 한 번이라도 요청한 episode의 비율로 12.2%이고, Replan SR은 그 episode들 가운데 최종 성공한 비율로 34.4%입니다. 두 값은 분모가 다릅니다. 저자들은 structured progress feedback이 적은 VLM 호출로 복구를 돕는다고 해석합니다.
-
-## S050 · 결론과 한계
-
-**화면 1/2 · 결론과 근거 실험**
-
-정리하겠습니다. 저자들은 VLAs-as-Tools를, 계획 능력을 가진 multimodal agent 아래에서 VLA를 호출 가능한 전문 executor로 쓰는 framework로 정리합니다. 긴 작업의 decomposition, progress monitoring, recovery는 VLM agent가 맡고, VLA tool은 범위가 정해진 로봇 실행만 맡습니다. TAPT는 invocation fidelity를 높이면서, 사전학습에서 얻은 의미 능력을 버리지 않고 tool을 전문화하는 방법입니다.
+저자들은 VLAs-as-Tools를, 계획 능력을 가진 multimodal agent 아래에서 VLA를 호출 가능한 전문 executor로 쓰는 framework로 정리합니다. 긴 작업의 decomposition, progress monitoring, recovery는 VLM agent가 맡고, VLA tool은 범위가 정해진 로봇 실행만 맡습니다. TAPT는 invocation fidelity를 높이면서, 사전학습에서 얻은 의미 능력을 버리지 않고 tool을 전문화하는 방법입니다.
 
 저자들은 결론에서 작업 성공률, 지시 정렬, few-shot adaptation, planner 강건성이 개선되었다고 말합니다. 각각을 실험에 연결하면 이렇습니다. 작업 성공률은 simulation 다섯 benchmark의 Table 1, Figure 3, Table 2에서 보았고, 초록은 $\pi_{0.5}$의 평균 향상을 8.9%p로 요약합니다. 실제 Franka에서는 로봇 한 대, 카메라 한 대로 세 작업을 작업마다 20회 평가해, 평균 16.7%에서 58.3%가 되었습니다. 지시 정렬은 LIBERO-IF의 Table 3입니다. few-shot adaptation은 LIBERO-Long의 Table 12로, 10-shot OpenVLA-OFT에서 최대 11.5%p였습니다. planner 강건성은 실제 로봇이 아니라 LIBERO-Long에서 따로 한 Table 13 실험으로, OpenVLA-OFT tool을 고정하고 상위 VLM 네 종을 바꿨을 때 95.0에서 95.6% 사이였습니다.
 
-**화면 2/2 · 저자가 밝힌 한계**
+## S055 · Limitations
+
+이 결과를 해석할 때 저자들이 밝힌 검증 범위와 한계도 짚겠습니다.
+
+## S056 · 저자가 밝힌 한계
 
 저자들이 결론에서 직접 밝힌 한계는 두 가지입니다.
 
@@ -356,7 +388,17 @@ Figure 5처럼 progress가 replanning을 일으키는 구조라면, 상위 VLM�
 
 둘째, 사전학습과 adaptation 데이터에 없던 primitive는 여전히 새 demonstration이 필요합니다. 기존 tool을 다시 조합해서 할 수 있는 작업이라면 planner가 새 호출 순서를 만들 수 있지만, 아예 새로운 동작은 시범이 있어야 합니다. 시범이 생겼을 때 새 adapter만 학습해 추가하는 방법은 앞에서 본 Appendix C.2의 Table 8입니다.
 
-이와 함께 Appendix A에서 저자들은 progress의 성격을 밝혀 둡니다. progress는 시간 위치로 학습한 temporal proxy이기 때문에, 물리적 실행 상태와 상관된 값이지 의미상의 완료를 정확히 보정한 값은 아니라고 말합니다. 이상으로 발표를 마치겠습니다.
+이와 함께 Appendix A에서 저자들은 progress의 성격을 밝혀 둡니다. progress는 시간 위치로 학습한 temporal proxy이기 때문에, 물리적 실행 상태와 상관된 값이지 의미상의 완료를 정확히 보정한 값은 아니라고 말합니다.
+
+## S057 · My Takeaways
+
+마지막으로 논문을 읽으며 남은 두 가지 질문을 말씀드리겠습니다.
+
+## S058 · Tool 사이를 잇는 데 남은 질문
+
+저는 앞 동작이 끝나는 자세가 새 환경에서 달라져도, 뒤 동작이 자연스럽게 이어질지가 궁금했습니다. 예를 들어 그릇 잡기를 처음부터 여러 위치와 각도에서 연습시키면, reset-state pool을 다시 모으는 부담을 줄일 수 있을까요?
+
+또 VLM을 부르는 횟수가 줄었으니, 실제로 동작 사이의 전환과 전체 작업이 얼마나 빨라지는지도 보고 싶었습니다. 처음에 이야기한 플러그처럼 방향을 맞추고 여러 동작을 이어 가야 하는 작업이라면, 성공률과 함께 전환에 드는 시간도 재 보면 좋겠다고 생각했습니다.
 
 ## S060 · Q&A
 
