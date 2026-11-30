@@ -18,23 +18,27 @@
 
 ## S010 · 긴 작업의 두 부담
 
-**화면 1/3 · End-to-end VLA**
+**화면 1/4 · Figure 1 전체 보기**
+
+Figure 1은 왼쪽에서 기존 방식 두 가지를 비교하고, 가운데와 오른쪽에서 저자들의 제안을 보여줍니다. 왼쪽 위부터 확대해서 보겠습니다.
+
+**화면 2/4 · End-to-end VLA**
 
 먼저 긴 로봇 작업에서 어떤 문제가 생기는지 Figure 1의 왼쪽 위부터 보겠습니다.
 
 End-to-end VLA는 카메라 관측과 언어 지시를 받아 로봇 행동을 직접 만듭니다. 저자들은 이 방식에서 정책 하나가 목표 해석, 장면 인식, 행동 예측, 그리고 여러 단계의 실행 조율까지 모두 맡는다고 설명합니다. 긴 작업에는 작업을 나누는 decomposition, 어디까지 했는지 아는 progress tracking, 실패했을 때의 failure recovery, 여러 기술을 잇는 skill composition이 필요합니다. 그림에서도 로봇이 물체를 다루다가 마지막에 X로 끝납니다. 그래서 아래 표시처럼 physical execution은 강하지만, long-horizon reasoning은 약하다고 정리합니다.
 
-**화면 2/3 · Agent + rigid skills**
+**화면 3/4 · Agent + rigid skills**
 
 반대쪽 접근이 아래의 Agent + rigid skills입니다. SayCan이나 Code as Policies처럼 상위 planner가 목표를 나누고 skill을 골라 조합합니다. 계획은 잘 하지만, 실행에 쓰는 skill은 rule과 parameter를 사람이 설계하고 조정한 고정된 도구인 경우가 많습니다. 저자들은 그래서 실행의 적응성이 제한된다고 봅니다.
 
 두 접근을 나란히 놓으면, 한쪽은 실행이 강하고 계획이 약하며, 다른 쪽은 계획이 강하고 실행이 약합니다. 저자들은 이것을 complementary gap이라고 부릅니다.
 
-**화면 3/3 · VLAs-as-Tools**
+**화면 4/4 · VLAs-as-Tools**
 
-그래서 이 논문은 두 쪽의 장점을 잇습니다. 가운데 (b)에서 VLM Agent가 tool call로 Grasp, Open, Place 같은 VLA tool을 부르고, tool은 progress feedback을 돌려줍니다. VLA는 이제 긴 작업 전체가 아니라, 범위가 정해진 subtask 하나만 실행하면 됩니다.
+가운데 (b)를 보겠습니다. 아래로 향하는 주황 화살표처럼 VLM Agent가 Grasp, Open, Place 같은 학습된 VLA tool을 부릅니다. 위로 향하는 청록 화살표는 tool에서 올라오는 progress feedback입니다. VLM은 여러 단계의 순서를 관리하고, 각 VLA는 범위가 정해진 동작을 하나씩 실행합니다.
 
-오른쪽 (c)는 이 역할 분담을 시간 축으로 보여줍니다. 위의 VLM loop는 드물게 global planning을 하고, 아래의 VLA loop는 approach, grasp, re-grasp, place처럼 local execution을 촘촘히 이어갑니다. 실행 중 문제가 생기면 event trigger가 올라가고, 그때 VLM이 replan을 합니다. 저자들은 이를 “Reason globally, execute locally, recover when needed”로 요약합니다. 이 연결이 실제로 어떻게 동작하는지는 Figure 2에서 하나의 예시로 따라가겠습니다.
+오른쪽 (c)는 이 역할 분담을 시간 축으로 보여줍니다. 위의 VLM loop는 드물게 global planning을 하고, 아래의 VLA loop는 approach, grasp, re-grasp, place처럼 local execution을 촘촘히 이어갑니다. 오른쪽의 위로 올라가는 주황 화살표가 개입 시점입니다. 진행이 막히면 VLM이 계획을 다시 세웁니다. 그림 아래에서는 다시 잡은 뒤 놓는 동작으로 이어집니다. 계획을 맡은 agent가 학습된 조작을 호출하고, 실행이 막히면 그 결과를 받아 다음 행동을 조정할 수 있다는 게 제안의 핵심입니다.
 
 ## S012 · Research Questions and Hypotheses
 
@@ -56,47 +60,51 @@ Figure 2에서 그릇을 서랍에 넣는 과정부터 보겠습니다.
 
 ## S020 · Figure 2: 호출과 피드백
 
-**화면 1/6 · 그릇을 서랍에 넣기**
+**화면 1/7 · 그릇을 서랍에 넣기**
 
 이제 Figure 2로 이 시스템이 실제로 어떻게 돌아가는지 보겠습니다. 왼쪽이 High-level VLM Agent, 가운데 초록색이 VLA Tool-Family Interface, 오른쪽 보라색이 VLA Tool-Family입니다. 맨 오른쪽 Execution 열에 이 그림의 예시가 있습니다. 그릇을 서랍에 넣는 작업인데, reach로 그릇에 다가가고, grasp로 그릇을 잡고, move로 그릇을 서랍 안으로 옮깁니다. 그림 시점에는 reach와 grasp가 Done이고 move가 Executing입니다.
 
 이 그릇 예시에서 호출이 어떻게 만들어지고, 어디로 전달되고, 무엇이 돌아오는지 화살표를 따라 확대해서 보겠습니다.
 
-**화면 2/6 · ① VLM agent가 호출을 정한다**
+**화면 2/7 · ① VLM agent가 호출을 정한다**
 
-먼저 왼쪽 VLM agent를 확대했습니다. 왼쪽에서 Observation과 Goal이 들어옵니다. Gemini-3-Flash 같은 general reasoning model이 Scene analysis로 장면을 파악하고, Subtask decomposition으로 그릇을 서랍에 넣는 목표를 reach, grasp, move로 나눕니다. 그리고 오른쪽 파란 화살표, Subtask series로 다음 호출을 Tools router에 보냅니다. 위쪽 Available tools 화살표로는 지금 부를 수 있는 tool 목록을 받습니다.
+먼저 왼쪽 VLM agent부터 보겠습니다. 왼쪽에서 Observation과 Goal이 들어옵니다. Gemini-3-Flash 같은 general reasoning model이 Scene analysis로 장면을 파악하고, Subtask decomposition으로 그릇을 서랍에 넣는 목표를 reach, grasp, move로 나눕니다. 그리고 오른쪽으로 향하는 Subtask series 화살표를 따라 다음 호출을 Tools router에 보냅니다. 위쪽 Available tools 화살표로는 지금 부를 수 있는 tool 목록을 받습니다.
 
 그러면 agent는 다음 호출을 어떻게 정할까요? 이것을 쓴 식이 Eq. (1)입니다. $q$는 사용자가 준 전체 목표, 여기서는 그릇을 서랍에 넣는 것입니다. $s_k$는 agent 쪽 상태로, 지금까지의 관측, 이전 호출, 돌아온 feedback을 담습니다. $k$는 몇 번째 호출인지를 나타냅니다. 상위 agent $\Pi_\phi$는 $q$와 $s_k$를 보고 호출 메시지 $c_k$를 냅니다.
 
 $c_k$는 두 칸으로 되어 있습니다. $g_k$는 tool-family label이고, $z_k$는 현재 장면에 맞춘 scene-grounded instruction입니다. 두 번째 호출이라면 $g_k=\text{grasp}$, $z_k$는 'the bowl'입니다. 가능한 호출 전체는 label 집합과 instruction 집합의 곱, $\mathcal C=\mathcal G\times\mathcal Z$입니다.
 
-**화면 3/6 · ② Router에서 두 갈래로**
+**화면 3/7 · ② Router에서 두 갈래로**
 
-agent가 보낸 호출은 가운데 interface의 Tools router로 들어갑니다. router에서 나오는 초록 화살표가 두 갈래입니다. 주황 상자의 위쪽 화살표는 Tool-Family label을 오른쪽 위 Tool-Family Residual Adapters로 보내고, 도착점에서 grasp adapter가 골라집니다. 청록 상자의 아래쪽 화살표는 Subtask instruction을 VLA Backbone으로 보냅니다.
+agent가 보낸 호출은 가운데 interface의 Tools router로 들어갑니다. router에서 나오는 초록 화살표가 두 갈래입니다. 위쪽 주황 화살표는 Tool-Family label을 오른쪽 위 Tool-Family Residual Adapters로 보내고, 도착점에서 grasp adapter가 골라집니다. 아래쪽 청록 화살표는 Subtask instruction을 VLA Backbone으로 보냅니다.
 
 두 번째 호출이라면 grasp라는 label은 grasp adapter를 고르고, 'the bowl'이라는 instruction은 backbone에 들어갑니다. 즉 grasp는 어떤 동작을 할지, the bowl은 무엇을 잡을지 알려줍니다. 세 번째 호출 move('the bowl', 'in the drawer')에서는 그릇을 옮길 목적지인 'in the drawer'도 instruction에 들어갑니다.
 
 왜 굳이 둘로 나눌까요? 저자들은 같은 그릇을 다루더라도 grasp, pull, push는 행동 분포와 언제 끝나는지가 다르다고 설명합니다. label을 따로 두면 agent가 어떤 동작을 어떤 대상에 요청했는지 드러나고, 뒤에서 볼 TAPT가 데이터와 파라미터를 이 label 기준으로 나눌 수 있습니다. 저자들은 DROID에서 11개 tool family를 만들고, LIBERO와 RoboTwin에서는 각각 7개를 썼습니다. 위쪽 보라색 Tool-Family 화살표는 이 tool family 목록이 Tools definition bank로 가는 방향이고, 이 목록이 앞에서 본 Available tools로 agent에게 전달됩니다.
 
-**화면 4/6 · ③ 선택된 tool이 실행한다**
+**화면 4/7 · ③ 선택된 tool이 실행한다**
 
 label이 grasp이면 위쪽 adapter 가운데 grasp adapter가 선택되고, 점선을 따라 Selected Tool-specific Residual Adapter가 되어 LoRA로 VLA Backbone에 더해집니다. backbone은 Observation과 instruction 'the bowl'을 받고, Action Head가 로봇 행동을 냅니다.
 
 그러면 선택된 tool은 호출 하나 동안 어떻게 행동을 만들까요? Eq. (2)가 이것을 씁니다. 여기서 $t$는 로봇 제어 시점이고, 호출 번호 $k$와 다릅니다. 호출 하나 안에 여러 $t$가 있습니다. 선택된 tool $T_{g_k}$는 매 시점의 관측 $o_t$, 이번 호출의 지시 $z_k$, 그리고 선택적으로 짧은 실행 이력 $h_t$를 받아 행동 $a_t$를 냅니다. $t_k$는 이 호출이 시작된 시점, $H_k$는 호출의 길이이고, 그동안의 관측과 행동을 묶은 것이 trajectory $\tau_k$입니다. Figure 2 오른쪽의 grasp('the bowl')이 이렇게 실행된 호출 하나입니다. adapter가 backbone 안에서 무엇을 바꾸는지는 TAPT에서 다시 보겠습니다.
 
-**화면 5/6 · ④ Progress가 돌아온다**
+**화면 5/7 · ④ Progress가 돌아온다**
 
-실행하는 동안 VLA는 행동만 내지 않습니다. 오른쪽 주황 상자, backbone 아래의 Progress Head가 지금 호출이 얼마나 진행됐는지에 대한 추정치, progress를 냅니다. 이 값 $p_t$는 0에서 1 사이이고, 1에 가까울수록 지금 호출이 거의 끝났다는 뜻입니다. 중요한 점은 이 값이 현재 호출에 대한 값이라는 것입니다. grasp의 progress가 1에 가까워도 그릇 잡기가 끝나간다는 뜻이지, 그릇을 서랍에 넣는 전체 작업이 끝났다는 뜻은 아닙니다.
+실행하는 동안 VLA는 행동만 내지 않습니다. 오른쪽 아래의 Progress Head가 지금 호출이 얼마나 진행됐는지에 대한 추정치, progress를 냅니다. 이 값 $p_t$는 0에서 1 사이이고, 1에 가까울수록 지금 호출이 거의 끝났다는 뜻입니다. 중요한 점은 이 값이 현재 호출에 대한 값이라는 것입니다. grasp의 progress가 1에 가까워도 그릇 잡기가 끝나간다는 뜻이지, 그릇을 서랍에 넣는 전체 작업이 끝났다는 뜻은 아닙니다.
 
-이 값은 보라색 Progress 화살표를 따라 왼쪽 Feedback space로 갑니다. 청록 상자의 Progress chunk에 시간 순서로 쌓이고, Progress monitor가 이 흐름을 보고 판단합니다. 저자들은 매번 큰 VLM에게 실행을 확인하게 하면 비용이 크고, 완료 여부만 받으면 복구가 늦어진다고 설명합니다. progress는 그 사이에서 실행이 멈추거나 벗어나는 중간 상태를 드러내는 신호입니다. Appendix A에 따르면 VLA가 추론할 때마다 행동 chunk와 progress를 함께 예측하기 때문에, progress를 위한 별도의 모델 호출은 필요 없습니다.
+이 값은 보라색 Progress 화살표를 따라 왼쪽 Feedback space로 갑니다. Feedback space의 Progress chunk에 시간 순서로 쌓이고, Progress monitor가 이 흐름을 보고 판단합니다. 저자들은 매번 큰 VLM에게 실행을 확인하게 하면 비용이 크고, 완료 여부만 받으면 복구가 늦어진다고 설명합니다. progress는 그 사이에서 실행이 멈추거나 벗어나는 중간 상태를 드러내는 신호입니다. Appendix A에 따르면 VLA가 추론할 때마다 행동 chunk와 progress를 함께 예측하기 때문에, progress를 위한 별도의 모델 호출은 필요 없습니다.
 
-**화면 6/6 · ⑤ Monitor의 두 갈래와 agent 갱신**
+**화면 6/7 · ⑤ Monitor의 두 갈래와 agent 갱신**
 
-Progress monitor에서는 화살표가 두 갈래로 나갑니다. 청록 상자의 위쪽 Subtask completion은 router로 가서, 지금 호출이 끝났으니 계획된 다음 호출로 넘어가게 합니다. grasp가 끝나면 move로 넘어가는 경우입니다. 주황 상자의 Feedback은 왼쪽 agent로 돌아가고, 진행이 멈춘 경우 agent가 Replanning을 합니다.
+Progress monitor에서는 화살표가 두 갈래로 나갑니다. 위로 향하는 청록색 Subtask completion은 router로 가서, 지금 호출이 끝났으니 계획된 다음 호출로 넘어가게 합니다. grasp가 끝나면 move로 넘어가는 경우입니다. 왼쪽으로 향하는 주황색 Feedback은 왼쪽 agent로 돌아가고, 진행이 멈춘 경우 agent가 Replanning을 합니다.
 
 그러면 agent는 돌아온 결과로 자기 상태를 어떻게 갱신할까요? Eq. (3)이 이것을 씁니다. 이전 상태 $s_k$, 보냈던 호출 $c_k$, 실제 실행 trajectory $\tau_k$, 그리고 tool이 돌려준 feedback $r_k$를 함께 반영해 다음 상태 $s_{k+1}$을 만듭니다. $r_k$는 progress나 완료 정보이고, $\mathcal R$은 tool에서 agent로 가는 feedback 메시지의 집합입니다. $U$를 구체적으로 어떻게 구현하는지는 §3에 적혀 있지 않습니다.
 
 Appendix A에서 저자들은 역할을 이렇게 나눕니다. 전체 작업이 어디까지 왔는지는 progress가 아니라 VLM이 계획, 관측, 완료된 호출, 실행 이력으로 따로 추적합니다. agent가 계속 지켜보는 대신 진행이 멈추는 사건이 생길 때 개입하는 event-triggered replanning입니다. 갱신된 $s_{k+1}$로 다음 호출 $c_{k+1}$을 정하면서, 이 loop가 그릇이 서랍에 들어갈 때까지 반복됩니다.
+
+**화면 7/7 · 다시 전체도로**
+
+전체도로 돌아오겠습니다. 위쪽에서는 호출이 agent에서 tool로 가고, 아래쪽에서는 실행 feedback이 돌아옵니다. 이제 그릇을 잡으라는 지시를 VLA가 잘 따르도록 어떻게 학습시키는지 보겠습니다.
 
 ## S030 · TAPT: 호출 단위 데이터
 
@@ -190,45 +198,11 @@ Table 3과 Table 4에서 TAPT는 IA SFT, IA Post-train, residual adapters를 모
 
 저자들에 따르면 runtime monitor는 threshold 하나만 보지 않습니다. 연속된 샘플을 smoothing하고, 일정 시점 전과 비교한 progress 증가량, 즉 최근의 변화를 함께 봅니다. 그래서 완료 기준에 못 미친 채 증가가 멈추면 replanning을 요청합니다. 실패가 최종적으로 확정되기 전에 agent가 개입할 시점을 알 수 있는 것입니다. 이것이 Figure 2의 Progress monitor가 고르는 세 가지, continue, advance, replan의 실제 모습입니다.
 
-## S039 · Experiments and Evaluation
-
-이제 이 구조가 실제로 얼마나 잘 작동했는지 실험을 보겠습니다.
-
-## S040 · 실험의 세 질문
-
-저자들은 실험으로 세 가지를 묻습니다.
-
-첫째, VLAs-as-Tools로 긴 작업을 더 잘 끝내는가입니다. 이 질문은 전체 작업의 success rate로 봅니다. 여기서 성공은 중간 subtask 하나가 아니라, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
-
-둘째, TAPT가 VLA를 호출 지시에 더 충실하게 만드는가입니다. 긴 작업의 성공만으로는 이걸 알 수 없기 때문에, invocation fidelity라는 별도 지표로 Table 3에서 봅니다. 셋째, 어떤 구성이 성능에 기여하는가는 Table 4의 ablation입니다. 여기에 더해 부록의 Table 14로, 실행 중 상위 VLM을 얼마나 자주 부르는지도 보겠습니다.
-
-실험은 simulation의 다섯 benchmark와 지시 충실도를 보는 LIBERO-IF, 그리고 실제 Franka 로봇의 세 작업에서 이뤄졌습니다. 주요 backbone은 OpenVLA-OFT와 $\pi_{0.5}$이고, OpenVLA를 추가 baseline으로 씁니다. Appendix G에 따르면 같은 benchmark 안에서는 모든 방법에 같은 작업, 초기 상태, 평가 예산, 성공 조건을 적용했습니다.
-
-## S041 · Table 1: IL 결과
-
-**화면 1/3 · 세 가지 deployment mode**
-
-Table 1은 imitation learning으로 benchmark에 맞춘 결과입니다. 먼저 비교 조건부터 보겠습니다. backbone마다 세 줄이 있고, Adaptation과 Deployment mode 열이 조건입니다.
-
-Standalone은 SFT한 VLA를 하나의 task policy로 그대로 실행합니다. Direct planner는 같은 SFT VLA 위에 상위 planner가 주기적으로 언어 지시를 줍니다. 세 번째 줄이 제안 방식으로, TAPT로 학습한 VLA를 VLA tool-family interface로 agent와 연결합니다. 수치는 전체 작업 success rate이고, 빨간 괄호는 같은 backbone의 Standalone 대비 차이입니다. 열은 LIBERO-Long과, RoboTwin에서 Franka 한 팔로 수행할 수 있는 8개 작업을 모은 RoboTwin-SA입니다.
-
-**화면 2/3 · LIBERO-Long 열**
-
-LIBERO-Long 열을 위에서부터 보겠습니다. Standalone에서 Direct planner로 가면 OpenVLA는 77.2에서 77.0, OpenVLA-OFT는 92.0에서 80.2, $\pi_{0.5}$는 92.4에서 80.4로 바뀝니다. 각각 −0.2, −11.8, −12.0%p입니다. 반면 TAPT + interface는 82.4, 95.6, 97.2로, Standalone보다 5.2, 3.6, 4.8%p 높고 세 줄 가운데 가장 높습니다.
-
-저자들은 이 결과를, 표준 SFT policy를 agent loop 안에 넣는 것만으로는 부족하고, executor를 호출에 맞게 학습시키는 것이 주된 이득이라고 해석합니다.
-
-**화면 3/3 · RoboTwin-SA 열**
-
-RoboTwin-SA 열입니다. OpenVLA-OFT는 16.88에서 48.75로 31.87%p, $\pi_{0.5}$는 39.38에서 62.50으로 23.12%p 올랐습니다. 저자들이 말하는 최대 +31.87%p가 이 칸입니다. 다만 절대 성공률은 각각 48.75%와 62.50%입니다.
-
-주황 상자의 OpenVLA는 다르게 읽어야 합니다. 제안 방식 5.00%는 Standalone 1.88%보다 3.12%p 높지만, Direct planner 13.80%보다는 8.80%p 낮습니다. 이 8.80%p는 표에서 계산한 차이입니다. 즉 이 칸에서는 Standalone 대비 개선은 있지만 세 조건 중 가장 높지는 않고, 본문과 Appendix G는 이 경우의 원인을 따로 설명하지 않습니다.
-
 ## S034 · RL: 호출 하나를 연습하기
 
 **화면 1/7 · 세 식이 답하는 질문**
 
-Table 1은 시범을 따라 배우는 imitation learning의 결과였습니다. 다음 Figure 3은 reinforcement learning의 결과인데, 그 전에 RL에서 호출 하나를 어떻게 연습시키는지 Appendix D의 식으로 보겠습니다. 앞에서 TAPT는 RL도 전체 작업이 아니라 호출 하나를 단위로 삼는다고 했습니다.
+방금 Figure 6에서는 실행 중 monitor가 progress를 어떻게 쓰는지 봤습니다. 이번에는 학습으로 돌아가 보겠습니다. 강화학습에서는 simulator가 이번 호출을 실제로 성공했는지 판정합니다. Appendix D의 식을 따라, 그릇 잡기 호출 하나를 어떻게 연습시키는지 보겠습니다.
 
 화면의 세 식이 Appendix D의 원문 그대로입니다. 그릇 잡기, grasp(bowl)을 RL로 연습시킨다고 하면 정해야 할 것이 세 가지입니다. Eq. (7)은 어디서 시작하는지, Eq. (8)은 무엇을 성공으로 세는지, Eq. (9)는 무엇을 높이도록 학습하는지입니다. 여기서 $g$는 grasp, $z$는 bowl입니다. 한 식씩 보겠습니다.
 
@@ -268,13 +242,47 @@ Table 1은 시범을 따라 배우는 imitation learning의 결과였습니다. 
 
 그래서 저자들은 시작 상태 모음을 갱신했습니다. subtask RL을 한 차례 한 뒤, 학습한 tool들을 이어서 실행하고, 앞 호출이 성공할 때마다 그 경계 상태를 저장해서 다음 RL의 $\mathcal S^0_{z,g}$로 썼습니다. 저자들에 따르면 실험에서 각각 좋아진 subtask를 이어 붙였더니 전체 작업 성공률이 오히려 떨어지는 경우가 있었고, 이 갱신으로 오래된 초기 pool만으로는 얻지 못한 전체 작업 성능을 되찾았습니다.
 
-다만 처음부터 다양한 시작 자세로 연습시키는 방법과 이 갱신 방법의 비용이나 성공률, 그리고 환경이 바뀔 때 얼마나 자주 갱신해야 하는지는 비교되지 않았습니다. 이 질문은 Q&A 뒤 보충 화면에 정리해 두었습니다. 이제 이 방식으로 학습한 RL 결과, Figure 3을 보겠습니다.
+다만 처음부터 다양한 시작 자세로 연습시키는 방법과 이 갱신 방법의 비용이나 성공률, 그리고 환경이 바뀔 때 얼마나 자주 갱신해야 하는지는 비교되지 않았습니다. 이 질문은 Q&A 뒤 보충 화면에 정리해 두었습니다. 이제 실험에서 시범으로 학습했을 때와 호출 단위 RL로 학습했을 때 각각 어떤 결과가 나왔는지 보겠습니다.
+
+## S039 · Experiments and Evaluation
+
+이제 이 구조가 실제로 얼마나 잘 작동했는지 실험을 보겠습니다.
+
+## S040 · 실험의 세 질문
+
+저자들은 실험으로 세 가지를 묻습니다.
+
+첫째, VLAs-as-Tools로 긴 작업을 더 잘 끝내는가입니다. 이 질문은 전체 작업의 success rate로 봅니다. 여기서 성공은 중간 subtask 하나가 아니라, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
+
+둘째, TAPT가 VLA를 호출 지시에 더 충실하게 만드는가입니다. 긴 작업의 성공만으로는 이걸 알 수 없기 때문에, invocation fidelity라는 별도 지표로 Table 3에서 봅니다. 셋째, 어떤 구성이 성능에 기여하는가는 Table 4의 ablation입니다. 여기에 더해 부록의 Table 14로, 실행 중 상위 VLM을 얼마나 자주 부르는지도 보겠습니다.
+
+실험은 simulation의 다섯 benchmark와 지시 충실도를 보는 LIBERO-IF, 그리고 실제 Franka 로봇의 세 작업에서 이뤄졌습니다. 주요 backbone은 OpenVLA-OFT와 $\pi_{0.5}$이고, OpenVLA를 추가 baseline으로 씁니다. Appendix G에 따르면 같은 benchmark 안에서는 모든 방법에 같은 작업, 초기 상태, 평가 예산, 성공 조건을 적용했습니다.
+
+## S041 · Table 1: IL 결과
+
+**화면 1/3 · 세 가지 deployment mode**
+
+Table 1은 imitation learning으로 benchmark에 맞춘 결과입니다. 먼저 비교 조건부터 보겠습니다. backbone마다 세 줄이 있고, Adaptation과 Deployment mode 열이 조건입니다.
+
+Standalone은 SFT한 VLA를 하나의 task policy로 그대로 실행합니다. Direct planner는 같은 SFT VLA 위에 상위 planner가 주기적으로 언어 지시를 줍니다. 세 번째 줄이 제안 방식으로, TAPT로 학습한 VLA를 VLA tool-family interface로 agent와 연결합니다. 수치는 전체 작업 success rate이고, 빨간 괄호는 같은 backbone의 Standalone 대비 차이입니다. 열은 LIBERO-Long과, RoboTwin에서 Franka 한 팔로 수행할 수 있는 8개 작업을 모은 RoboTwin-SA입니다.
+
+**화면 2/3 · LIBERO-Long 열**
+
+LIBERO-Long 열을 위에서부터 보겠습니다. Standalone에서 Direct planner로 가면 OpenVLA는 77.2에서 77.0, OpenVLA-OFT는 92.0에서 80.2, $\pi_{0.5}$는 92.4에서 80.4로 바뀝니다. 각각 −0.2, −11.8, −12.0%p입니다. 반면 TAPT + interface는 82.4, 95.6, 97.2로, Standalone보다 5.2, 3.6, 4.8%p 높고 세 줄 가운데 가장 높습니다.
+
+저자들은 이 결과를, 표준 SFT policy를 agent loop 안에 넣는 것만으로는 부족하고, executor를 호출에 맞게 학습시키는 것이 주된 이득이라고 해석합니다.
+
+**화면 3/3 · RoboTwin-SA 열**
+
+RoboTwin-SA 열입니다. OpenVLA-OFT는 16.88에서 48.75로 31.87%p, $\pi_{0.5}$는 39.38에서 62.50으로 23.12%p 올랐습니다. 저자들이 말하는 최대 +31.87%p가 이 칸입니다. 다만 절대 성공률은 각각 48.75%와 62.50%입니다.
+
+주황 상자의 OpenVLA는 다르게 읽어야 합니다. 제안 방식 5.00%는 Standalone 1.88%보다 3.12%p 높지만, Direct planner 13.80%보다는 8.80%p 낮습니다. 이 8.80%p는 표에서 계산한 차이입니다. 즉 이 칸에서는 Standalone 대비 개선은 있지만 세 조건 중 가장 높지는 않고, 본문과 Appendix G는 이 경우의 원인을 따로 설명하지 않습니다.
 
 ## S042 · Figure 3: RL 결과
 
 **화면 1/2 · LIBERO-Long에서 단계별 추가**
 
-Figure 3 (a)는 LIBERO-Long에서 네 조건을 비교합니다. Standard RL은 호출 단위 없이 긴 작업 전체의 성공을 최적화합니다. Invocation-aligned RL은 방금 본 Eq. (7)–(9)의 호출 단위 RL이고, TAPT는 여기에 TAPT 구성을 더하며, 마지막 줄은 interface까지 붙인 전체 구성입니다.
+Table 1에서는 시범으로 학습한 결과를 봤습니다. Figure 3 (a)는 강화학습으로 학습한 결과를 LIBERO-Long에서 네 조건으로 비교합니다. Standard RL은 긴 작업 전체의 성공에 reward를 줍니다. Invocation-aligned RL은 Method에서 본 것처럼 호출 하나의 성공에 reward를 주고, TAPT는 여기에 TAPT 구성을 더하며, 마지막 줄은 interface까지 붙인 전체 구성입니다.
 
 OpenVLA-OFT는 78.8, 79.0, 80.0, 82.6이고, $\pi_{0.5}$는 80.0, 89.0, 89.2, 91.2입니다. 전체 구성은 Standard RL보다 각각 3.8, 11.2%p 높고, interface를 붙인 마지막 단계만 보면 TAPT 대비 2.6, 2.0%p 높습니다. 저자들은 이 마지막 차이를 high-level planning과 agent–tool interaction의 이득으로 봅니다.
 
