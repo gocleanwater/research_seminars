@@ -17,8 +17,7 @@
 !/*-seminar/SPEAKER_SCRIPT_PART1.md
 !/*-seminar/SPEAKER_SCRIPT_PART2.md
 
-# VLAs-as-Tools는 Part 없이 한 파일로 발표한다.
-# 게시: index.html(발표), SPEAKER_SCRIPT.md(대본).
-# presentation.html·part-1.html은 빌드가 함께 만드는 index.html과 같은 사본이라 게시하지 않는다.
-/vlas-as-tools-seminar/presentation.html
-/vlas-as-tools-seminar/part-*.html
+# VLAs-as-Tools 공개 파일
+/vlas-as-tools-seminar/*
+!/vlas-as-tools-seminar/index.html
+!/vlas-as-tools-seminar/SPEAKER_SCRIPT.md
