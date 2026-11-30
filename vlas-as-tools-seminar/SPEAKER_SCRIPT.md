@@ -76,51 +76,85 @@ Figure 2에서 그릇을 서랍에 넣는 과정부터 보겠습니다.
 
 ## S020 · Figure 2: 호출과 피드백
 
-**화면 1/7 · 그릇을 서랍에 넣기**
+**화면 1/12 · 그릇을 서랍에 넣기**
 
 이제 Figure 2로 이 시스템이 실제로 어떻게 돌아가는지 보겠습니다. 왼쪽이 High-level VLM Agent, 가운데 초록색이 VLA Tool-Family Interface, 오른쪽 보라색이 VLA Tool-Family입니다. 맨 오른쪽 Execution 열에 이 그림의 예시가 있습니다. 그릇을 서랍에 넣는 작업인데, reach로 그릇에 다가가고, grasp로 그릇을 잡고, move로 그릇을 서랍 안으로 옮깁니다. 그림 시점에는 reach와 grasp가 Done이고 move가 Executing입니다.
 
 이 그릇 예시에서 호출이 어떻게 만들어지고, 어디로 전달되고, 무엇이 돌아오는지 화살표를 따라 확대해서 보겠습니다.
 
-**화면 2/7 · ① VLM agent가 호출을 정한다**
+**화면 2/12 · ① VLM agent가 호출을 정한다**
 
-먼저 왼쪽 VLM agent부터 보겠습니다. 왼쪽에서 Observation과 Goal이 들어옵니다. Gemini-3-Flash 같은 general reasoning model이 Scene analysis로 장면을 파악하고, Subtask decomposition으로 그릇을 서랍에 넣는 목표를 reach, grasp, move로 나눕니다. 그리고 오른쪽으로 향하는 Subtask series 화살표를 따라 다음 호출을 Tools router에 보냅니다. 위쪽 Available tools 화살표로는 지금 부를 수 있는 tool 목록을 받습니다.
+왼쪽 VLM agent는 카메라 관측과 “그릇을 서랍에 넣어라”라는 전체 목표를 받습니다. 위쪽 Available tools 화살표로 Tools definition bank에서 부를 수 있는 tool 목록도 받습니다. 장면을 파악하고, 이 예시에서는 작업을 그릇에 다가가기, 잡기, 서랍으로 옮기기로 나눕니다. 실행할 차례가 되면 Subtask series 경로를 따라 호출을 Tools router로 보냅니다.
 
-그러면 agent는 다음 호출을 어떻게 정할까요? 이것을 쓴 식이 Eq. (1)입니다. $q$는 사용자가 준 전체 목표, 여기서는 그릇을 서랍에 넣는 것입니다. $s_k$는 agent 쪽 상태로, 지금까지의 관측, 이전 호출, 돌아온 feedback을 담습니다. $k$는 몇 번째 호출인지를 나타냅니다. 상위 agent $\Pi_\phi$는 $q$와 $s_k$를 보고 호출 메시지 $c_k$를 냅니다.
+이제 reach를 끝내고 grasp를 보낼 차례라고 해보겠습니다. 이때 agent가 무엇을 보고 무엇을 보내는지 Eq. (1)로 두 단계에 나눠 보겠습니다.
 
-$c_k$는 두 칸으로 되어 있습니다. $g_k$는 tool-family label이고, $z_k$는 현재 장면에 맞춘 scene-grounded instruction입니다. 두 번째 호출이라면 $g_k=\text{grasp}$, $z_k$는 'the bowl'입니다. 가능한 호출 전체는 label 집합과 instruction 집합의 곱, $\mathcal C=\mathcal G\times\mathcal Z$입니다.
+**화면 3/12 · Eq. (1) · 목표와 상태에서 호출을 만든다**
 
-**화면 3/7 · ② Router에서 두 갈래로**
+agent가 계속 기억하는 목표 $q$는 그릇을 서랍에 넣는 것입니다. 지금은 reach를 마쳤으니 agent가 보는 상태 $s_k$에는 현재 관측과 이전 호출, 돌아온 실행 feedback이 반영됩니다. 상위 agent $\Pi_\phi$는 이 목표와 상태를 바탕으로 이번 실행 요청 $c_k$를 정합니다. 여기서 $k$는 로봇이 한 번 움직일 때마다 올라가는 번호가 아니라 몇 번째 tool 호출인지를 뜻합니다.
 
-agent가 보낸 호출은 가운데 interface의 Tools router로 들어갑니다. router에서 나오는 초록 화살표가 두 갈래입니다. 위쪽 주황 화살표는 Tool-Family label을 오른쪽 위 Tool-Family Residual Adapters로 보내고, 도착점에서 grasp adapter가 골라집니다. 아래쪽 청록 화살표는 Subtask instruction을 VLA Backbone으로 보냅니다.
+그렇다면 “그릇을 잡아”라는 요청을 router에는 어떤 형태로 보낼까요? 같은 식의 뒷부분을 보면 두 항목으로 나뉘어 있습니다.
 
-두 번째 호출이라면 grasp라는 label은 grasp adapter를 고르고, 'the bowl'이라는 instruction은 backbone에 들어갑니다. 즉 grasp는 어떤 동작을 할지, the bowl은 무엇을 잡을지 알려줍니다. 세 번째 호출 move('the bowl', 'in the drawer')에서는 그릇을 옮길 목적지인 'in the drawer'도 instruction에 들어갑니다.
+**화면 4/12 · Eq. (1) · 호출에는 무엇이 들어가나?**
 
-왜 굳이 둘로 나눌까요? 저자들은 같은 그릇을 다루더라도 grasp, pull, push는 행동 분포와 언제 끝나는지가 다르다고 설명합니다. label을 따로 두면 agent가 어떤 동작을 어떤 대상에 요청했는지 드러나고, 뒤에서 볼 TAPT가 데이터와 파라미터를 이 label 기준으로 나눌 수 있습니다. 저자들은 DROID에서 11개 tool family를 만들고, LIBERO와 RoboTwin에서는 각각 7개를 썼습니다. 위쪽 보라색 Tool-Family 화살표는 이 tool family 목록이 Tools definition bank로 가는 방향이고, 이 목록이 앞에서 본 Available tools로 agent에게 전달됩니다.
+호출 $c_k$는 두 항목의 쌍입니다. $g_k$가 grasp면 잡기 동작을 맡는 tool을 고르고, $z_k$가 ‘the bowl’이면 이번에 잡을 대상이 그릇이라는 뜻입니다. move 호출이라면 instruction에 ‘in the drawer’처럼 목적지도 들어갑니다. 오른쪽 $\mathcal G\times\mathcal Z$는 label 집합과 instruction 집합에서 하나씩 짝지어 호출 메시지를 표현한다는 뜻입니다.
 
-**화면 4/7 · ③ 선택된 tool이 실행한다**
+이제 이 두 항목이 router에서 어느 쪽으로 가는지 그림으로 돌아가 보겠습니다.
 
-label이 grasp이면 위쪽 adapter 가운데 grasp adapter가 선택되고, 점선을 따라 Selected Tool-specific Residual Adapter가 되어 LoRA로 VLA Backbone에 더해집니다. backbone은 Observation과 instruction 'the bowl'을 받고, Action Head가 로봇 행동을 냅니다.
+**화면 5/12 · ② Router에서 두 갈래로**
 
-그러면 선택된 tool은 호출 하나 동안 어떻게 행동을 만들까요? Eq. (2)가 이것을 씁니다. 여기서 $t$는 로봇 제어 시점이고, 호출 번호 $k$와 다릅니다. 호출 하나 안에 여러 $t$가 있습니다. 선택된 tool $T_{g_k}$는 매 시점의 관측 $o_t$, 이번 호출의 지시 $z_k$, 그리고 선택적으로 짧은 실행 이력 $h_t$를 받아 행동 $a_t$를 냅니다. $t_k$는 이 호출이 시작된 시점, $H_k$는 호출의 길이이고, 그동안의 관측과 행동을 묶은 것이 trajectory $\tau_k$입니다. Figure 2 오른쪽의 grasp('the bowl')이 이렇게 실행된 호출 하나입니다. adapter가 backbone 안에서 무엇을 바꾸는지는 TAPT에서 다시 보겠습니다.
+Tools router에 도착한 호출이 두 갈래로 나갑니다. 위쪽 Tool-Family label은 오른쪽의 adapter 선택으로 이어집니다. label이 grasp니까 잡기용 adapter가 선택됩니다. 아래쪽 Subtask instruction은 VLA Backbone으로 가서 이번에 잡을 대상인 그릇을 지정합니다. Backbone에는 로봇의 Observation도 들어갑니다.
 
-**화면 5/7 · ④ Progress가 돌아온다**
+그림 위쪽의 보라색 화살표는 별도의 경로입니다. VLA 쪽의 tool 목록이 Tools definition bank에 등록되고, 앞에서 본 Available tools 경로를 따라 agent가 그 목록을 받습니다.
 
-실행하는 동안 VLA는 행동만 내지 않습니다. 오른쪽 아래의 Progress Head가 지금 호출이 얼마나 진행됐는지에 대한 추정치, progress를 냅니다. 이 값 $p_t$는 0에서 1 사이이고, 1에 가까울수록 지금 호출이 거의 끝났다는 뜻입니다. 중요한 점은 이 값이 현재 호출에 대한 값이라는 것입니다. grasp의 progress가 1에 가까워도 그릇 잡기가 끝나간다는 뜻이지, 그릇을 서랍에 넣는 전체 작업이 끝났다는 뜻은 아닙니다.
+**화면 6/12 · ③ 선택된 tool이 실행한다**
 
-이 값은 보라색 Progress 화살표를 따라 왼쪽 Feedback space로 갑니다. Feedback space의 Progress chunk에 시간 순서로 쌓이고, Progress monitor가 이 흐름을 보고 판단합니다. 저자들은 매번 큰 VLM에게 실행을 확인하게 하면 비용이 크고, 완료 여부만 받으면 복구가 늦어진다고 설명합니다. progress는 그 사이에서 실행이 멈추거나 벗어나는 중간 상태를 드러내는 신호입니다. Appendix A에 따르면 VLA가 추론할 때마다 행동 chunk와 progress를 함께 예측하기 때문에, progress를 위한 별도의 모델 호출은 필요 없습니다.
+오른쪽 확대 화면을 보겠습니다. 선택된 grasp adapter가 LoRA를 통해 공유 backbone에 보정을 더합니다. 그 상태에서 backbone이 관측과 ‘the bowl’이라는 instruction을 처리하고, Action Head가 로봇으로 보낼 행동을 만듭니다. 맨 오른쪽은 이런 호출들을 이어서 실행한 모습입니다. reach와 grasp는 이미 끝났고, 지금은 move를 실행하고 있습니다.
 
-**화면 6/7 · ⑤ Monitor의 두 갈래와 agent 갱신**
+여기서 grasp 호출 하나만 떼어 보겠습니다. 그릇을 잡으려면 관측을 보고 팔과 그리퍼를 여러 번 움직여야 합니다. 이 관계를 Eq. (2)에서 한 시점의 행동과 호출 전체의 기록으로 나눠 씁니다.
 
-Progress monitor에서는 화살표가 두 갈래로 나갑니다. 위로 향하는 청록색 Subtask completion은 router로 가서, 지금 호출이 끝났으니 계획된 다음 호출로 넘어가게 합니다. grasp가 끝나면 move로 넘어가는 경우입니다. 왼쪽으로 향하는 주황색 Feedback은 왼쪽 agent로 돌아가고, 진행이 멈춘 경우 agent가 Replanning을 합니다.
+**화면 7/12 · Eq. (2) · 한 시점의 행동을 만든다**
 
-그러면 agent는 돌아온 결과로 자기 상태를 어떻게 갱신할까요? Eq. (3)이 이것을 씁니다. 이전 상태 $s_k$, 보냈던 호출 $c_k$, 실제 실행 trajectory $\tau_k$, 그리고 tool이 돌려준 feedback $r_k$를 함께 반영해 다음 상태 $s_{k+1}$을 만듭니다. $r_k$는 progress나 완료 정보이고, $\mathcal R$은 tool에서 agent로 가는 feedback 메시지의 집합입니다. $U$를 구체적으로 어떻게 구현하는지는 §3에 적혀 있지 않습니다.
+이 식의 $t$는 로봇 제어 시점입니다. 호출 번호 $k$ 하나 안에서 여러 $t$가 지나갑니다. grasp tool $T_{g_k}$는 $o_t$로 지금 손과 그릇이 어디에 있는지 보고, $z_k$로 이 호출에서 무엇을 잡는지 받습니다. $h_t$는 필요할 때 쓰는 짧은 실행 이력입니다. 이런 조건에서 policy가 내는 행동이 $a_t$입니다. 다음 시점에는 그때의 관측을 보고 행동을 이어갑니다.
 
-Appendix A에서 저자들은 역할을 이렇게 나눕니다. 전체 작업이 어디까지 왔는지는 progress가 아니라 VLM이 계획, 관측, 완료된 호출, 실행 이력으로 따로 추적합니다. agent가 계속 지켜보는 대신 진행이 멈추는 사건이 생길 때 개입하는 event-triggered replanning입니다. 갱신된 $s_{k+1}$로 다음 호출 $c_{k+1}$을 정하면서, 이 loop가 그릇이 서랍에 들어갈 때까지 반복됩니다.
+**화면 8/12 · Eq. (2) · 호출 전체의 실행을 묶는다**
 
-**화면 7/7 · 다시 전체도로**
+이번 grasp를 시작한 시점이 $t_k$이고, 그 호출의 실행 길이를 $H_k$라고 씁니다. 예를 들어 제어 행동이 두 번이라면 시작 관측에서 첫 행동을 하고, 다시 관측하고 두 번째 행동을 합니다. 마지막 행동 뒤 관측까지 포함하면 관측은 세 개, 행동은 두 개입니다. 식에서 관측 인덱스가 행동 인덱스보다 하나 더 가는 이유입니다. 한 호출에서 이렇게 이어진 관측과 행동을 묶은 것이 $\tau_k$입니다. 실제 실행 중에는 진행을 판단할 수 있도록 tool이 별도의 progress 신호도 보냅니다.
 
-전체도로 돌아오겠습니다. 위쪽에서는 호출이 agent에서 tool로 가고, 아래쪽에서는 실행 feedback이 돌아옵니다. 이제 그릇을 잡으라는 지시를 VLA가 잘 따르도록 어떻게 학습시키는지 보겠습니다.
+**화면 9/12 · ④ Progress가 돌아온다**
+
+Figure 2 오른쪽 아래에 Progress Head도 있습니다. VLA가 한 번 추론할 때 행동 chunk와 현재 호출의 progress를 함께 냅니다. 별도의 모델 호출은 필요 없습니다. 값은 0에서 1 사이입니다. grasp 실행에서 값이 1에 가까우면, 모델은 이번 grasp의 끝에 가까워졌다고 예측한 겁니다. 그릇을 서랍에 넣는 전체 작업의 단계는 VLM이 실행 이력을 바탕으로 따로 추적합니다.
+
+예측값은 보라색 Progress 경로를 따라 초록색 Feedback space로 갑니다. 한 시점의 값만 보면 잠깐 느려졌는지, 실제로 진행이 멈췄는지 알기 어렵습니다. 그래서 monitor는 Progress chunk에 쌓인 값의 흐름을 봅니다.
+
+**화면 10/12 · ⑤ Monitor가 고르는 세 가지**
+
+Progress monitor가 완료 기준을 충족했다고 판단하면 위쪽 Subtask completion 경로로 router에 알립니다. 그러면 계획에 있던 move로 넘어갑니다. 아직 기준에 닿지 않았어도 grasp가 계속 진행되면 같은 tool을 실행합니다. 기준에 닿기 전에 progress가 정체되면 왼쪽 Feedback 경로로 VLM에 알려 다음 동작을 다시 정하게 합니다. VLM이 매 제어 시점에 다시 추론하지 않아도 개입할 시점을 알 수 있는 이유입니다.
+
+이 실행이 다음 호출을 고르는 데 어떻게 반영되는지를 Eq. (3)으로 보겠습니다.
+
+**화면 11/12 · Eq. (3) · 실행 결과로 agent 상태를 갱신한다**
+
+식 왼쪽은 실행 뒤 갱신된 상태 $s_{k+1}$입니다. 오른쪽의 $U$에는 이전 상태 $s_k$, 보낸 호출 $c_k$, 실행 trajectory $\tau_k$, 진행이나 완료를 알리는 feedback $r_k$가 들어갑니다. $\mathcal R$은 그런 feedback 메시지의 집합입니다. §3의 식은 어떤 정보를 반영하는지 표현하며, $U$의 구현이나 VLM에 전달하는 입력 형식까지는 정하지 않습니다.
+
+예를 들어 정상적으로 grasp를 마쳤다면, 그릇을 잡는 단계가 끝났다는 사실을 반영합니다. 이렇게 갱신한 상태로 다음 호출을 정하는 것이 처음 본 Eq. (1)과 이어집니다.
+
+**화면 12/12 · 다시 전체도로**
+
+전체도로 돌아오겠습니다. 위쪽 경로로는 작업의 각 호출이 VLM에서 VLA tool로 가고, 아래쪽 경로로는 실행 중의 progress와 feedback이 돌아옵니다. 그러면 이 progress 값은 실제 실행에서 어떻게 움직일까요? 바로 다음 Figure 6에서 같은 pick 호출의 성공과 정체 사례를 보겠습니다.
+
+## S033 · Progress: 완료와 정체
+
+**화면 1/2 · 완료: threshold를 넘는다**
+
+Figure 2에서는 progress가 monitor로 돌아오는 길을 봤습니다. Figure 6은 monitor가 판단에 쓰는 progress가 실제 실행에서 어떻게 움직이는지 보여줍니다. 두 줄 모두 같은 호출, pick("butter", "plate 1")입니다. 오른쪽 그래프의 가로축은 subtask control step, 세로축은 예측한 progress입니다.
+
+위쪽은 성공한 rollout입니다. 왼쪽 세 장면 위에 시점과 progress가 적혀 있습니다. $t=0$에서 $p=0.02$, $t=290$에서 $0.42$, 그리고 잡기를 마친 $t=580$에서 $0.98$이고, 세 번째 장면에는 SECURED가 표시되어 있습니다. 그래프 (b)의 점선이 completion threshold $\tau=0.90$입니다. progress가 오르는 동안 monitor는 같은 tool을 계속 실행하고, 이 선을 넘으면 다음 tool로 넘어갑니다. 그래프에는 이 지점이 transition으로 표시되어 있습니다.
+
+**화면 2/2 · 정체: 진행이 멈춘다**
+
+아래쪽은 같은 호출이 실패한 rollout입니다. $t=0$에서 $0.02$, $t=315$에서 $0.39$, $t=635$에서도 $0.39$이고, 세 번째 장면에는 MISSED가 표시되어 있습니다. 그래프 (d)에서 progress는 threshold에 못 미친 채 평평하게 이어지고, 끝에 stall이 표시되어 있습니다.
+
+저자들에 따르면 runtime monitor는 threshold 하나만 보지 않습니다. 연속된 샘플을 smoothing하고, 일정 시점 전과 비교한 progress 증가량, 즉 최근의 변화를 함께 봅니다. 그래서 완료 기준에 못 미친 채 증가가 멈추면 replanning을 요청합니다. 실패가 최종적으로 확정되기 전에 agent가 개입할 시점을 알 수 있는 것입니다. 이렇게 같은 pick 호출에서도 progress 흐름을 보고 다음 단계로 넘어가거나 계획을 다시 세웁니다. 이 흐름이 이어지려면 VLA가 각 호출에서 지정한 동작과 대상을 따라야 합니다.
 
 ## S030 · TAPT: 호출 단위 데이터
 
@@ -182,7 +216,7 @@ Appendix C.2의 Table 8이 이것을 시험합니다. Stage 1에서 reach, grasp
 
 **화면 1/3 · 행동과 progress를 함께**
 
-TAPT의 세 번째 단계, 학습 목표입니다. 호출 하나를 imitation learning으로 학습할 때 무엇을 맞출까요? Eq. (6)이 그 목표입니다. 데이터는 호출 단위로 정리한 corpus $\mathcal D^{\mathrm{inv}}_{\mathrm{mid}}$에서 뽑고, 한 샘플은 앞에서 본 $(o,z,g,a,p^\star)$입니다.
+앞에서 호출을 어떻게 잘라 데이터로 만들고, label로 어느 adapter를 고르는지 봤습니다. Figure 2에서 그 VLA가 내보낸 것은 행동과 progress였죠. TAPT의 imitation learning은 두 출력을 함께 학습합니다. 호출 하나를 학습할 때 각각 무엇과 비교할까요? Eq. (6)이 그 목표입니다. 데이터는 호출 단위로 정리한 corpus $\mathcal D^{\mathrm{inv}}_{\mathrm{mid}}$에서 뽑고, 한 샘플은 앞에서 본 $(o,z,g,a,p^\star)$입니다.
 
 괄호 안의 첫째 항은 시범 행동의 negative log-likelihood입니다. label $g$로 고른 adapter 경로 $\pi_{\theta,\phi_g}$가 그 구간의 시범 행동 $a_t$를 재현하도록 학습합니다. 둘째 항은 Progress Head의 예측 $\hat p_t$와 target $p_t^\star$의 제곱오차를 구간 길이 $T$로 평균 낸 것이고, $\lambda_{\mathrm{prog}}$로 비중을 정합니다. Appendix A에 따르면 $\lambda_{\mathrm{prog}}=0.1$입니다. 두 항을 함께 최적화해서 VLA가 interface의 양쪽, 즉 호출을 실행하는 일과 progress를 돌려주는 일을 모두 배웁니다.
 
@@ -192,7 +226,7 @@ TAPT의 세 번째 단계, 학습 목표입니다. 호출 하나를 imitation le
 
 그래서 target은 물리적인 상태가 아니라 시간에서 옵니다. 예를 들어 grasp 시범 두 개가 있다고 하겠습니다. 두 시범 모두 절반이 지났어도, 하나는 이미 그릇을 잡았고 다른 하나는 아직 손을 맞추는 중일 수 있습니다. 두 프레임의 target은 모두 0.5입니다.
 
-실행할 때는 Progress Head가 현재 backbone feature $b_t$에서 $\hat p_t=\psi_\omega(b_t)$로 progress를 예측합니다. 저자들은 이 값이 시간 위치로 학습한 temporal proxy라서, 물리적 실행 상태와 상관되지만 의미상의 완료를 정확히 보정한 값은 아니라고 밝힙니다.
+실행할 때는 Progress Head가 현재 backbone feature $b_t$에서 $\hat p_t=\psi_\omega(b_t)$로 progress를 예측합니다. Figure 6에서 0.39에 머문 값도 이 예측값입니다. 저자들은 이 값이 시간 위치로 학습한 temporal proxy라서, 물리적 실행 상태와 상관되지만 의미상의 완료를 정확히 보정한 값은 아니라고 밝힙니다.
 
 **화면 3/3 · 학습 단계의 이름**
 
@@ -200,25 +234,11 @@ TAPT의 세 번째 단계, 학습 목표입니다. 호출 하나를 imitation le
 
 Table 3과 Table 4에서 TAPT는 IA SFT, IA Post-train, residual adapters를 모두 켠 executor를 뜻합니다. Tool-family interface는 실행할 때의 구성이라 표에서 따로 켜고 끕니다.
 
-## S033 · Progress: 완료와 정체
-
-**화면 1/2 · 완료: threshold를 넘는다**
-
-이렇게 학습한 progress가 실행 중에 무엇을 알려 주는지 Appendix A의 Figure 6이 보여줍니다. 두 줄 모두 같은 호출, pick("butter", "plate 1")입니다. 오른쪽 그래프의 가로축은 subtask control step, 세로축은 예측한 progress입니다.
-
-위쪽은 성공한 rollout입니다. 왼쪽 세 장면 위에 시점과 progress가 적혀 있습니다. $t=0$에서 $p=0.02$, $t=290$에서 $0.42$, 그리고 잡기를 마친 $t=580$에서 $0.98$이고, 세 번째 장면에는 SECURED가 표시되어 있습니다. 그래프 (b)의 점선이 completion threshold $\tau=0.90$입니다. progress가 오르는 동안 monitor는 같은 tool을 계속 실행하고, 이 선을 넘으면 다음 tool로 넘어갑니다. 그래프에는 이 지점이 transition으로 표시되어 있습니다.
-
-**화면 2/2 · 정체: 진행이 멈춘다**
-
-아래쪽은 같은 호출이 실패한 rollout입니다. $t=0$에서 $0.02$, $t=315$에서 $0.39$, $t=635$에서도 $0.39$이고, 세 번째 장면에는 MISSED가 표시되어 있습니다. 그래프 (d)에서 progress는 threshold에 못 미친 채 평평하게 이어지고, 끝에 stall이 표시되어 있습니다.
-
-저자들에 따르면 runtime monitor는 threshold 하나만 보지 않습니다. 연속된 샘플을 smoothing하고, 일정 시점 전과 비교한 progress 증가량, 즉 최근의 변화를 함께 봅니다. 그래서 완료 기준에 못 미친 채 증가가 멈추면 replanning을 요청합니다. 실패가 최종적으로 확정되기 전에 agent가 개입할 시점을 알 수 있는 것입니다. 이것이 Figure 2의 Progress monitor가 고르는 세 가지, continue, advance, replan의 실제 모습입니다.
-
 ## S034 · RL: 호출 하나를 연습하기
 
 **화면 1/7 · 세 식이 답하는 질문**
 
-방금 Figure 6에서는 실행 중 monitor가 progress를 어떻게 쓰는지 봤습니다. 이번에는 학습으로 돌아가 보겠습니다. 강화학습에서는 simulator가 이번 호출을 실제로 성공했는지 판정합니다. Appendix D의 식을 따라, 그릇 잡기 호출 하나를 어떻게 연습시키는지 보겠습니다.
+앞에서는 시범을 보고 그릇 잡기 행동과 progress를 학습했습니다. RL을 적용하는 경우에는 같은 grasp 호출을 simulator에서 직접 시도해 보고, 정해진 시간 안에 그릇을 잡았는지에 따라 reward를 받습니다. Appendix D의 식을 따라, 이 호출 하나를 어디서 시작하고 어떻게 연습시키는지 보겠습니다.
 
 화면의 세 식이 Appendix D의 원문 그대로입니다. 그릇 잡기, grasp(bowl)을 RL로 연습시킨다고 하면 정해야 할 것이 세 가지입니다. Eq. (7)은 어디서 시작하는지, Eq. (8)은 무엇을 성공으로 세는지, Eq. (9)는 무엇을 높이도록 학습하는지입니다. 여기서 $g$는 grasp, $z$는 bowl입니다. 한 식씩 보겠습니다.
 
