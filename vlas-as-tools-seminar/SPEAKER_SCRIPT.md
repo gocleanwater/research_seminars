@@ -158,7 +158,7 @@ Figure 7은 시범 하나를 호출 단위 데이터로 바꾸는 automatic labe
 
 IL 단위 $x_{\mathrm{IL}}$은 한 구간의 관측 $o_{1:T}$, 지시 $z$, tool label $g$, 행동 $a_{1:T}$, progress target $p^\star_{1:T}$를 묶은 것입니다. $T$는 그 구간의 길이입니다. 즉 grasp('bowl') 구간에서 어떤 행동을 했고 진행이 어땠는지를 가르칩니다.
 
-RL도 전체 작업이 아니라 같은 호출 하나를 단위로 삼습니다. 그 호출이 시작될 상태에서 출발하고, 그 호출을 끝냈는지로 reward를 줍니다. 저자들의 표현으로는 IL은 호출 하나의 행동과 progress를 가르치고, RL은 agent가 실제로 그 호출을 부를 상태에서 그 호출을 끝낼 수 있는지를 봅니다.
+RL도 전체 작업이 아니라 같은 호출 하나를 단위로 삼습니다. 그 호출이 시작될 상태에서 출발하고, 그 호출을 끝냈는지로 reward를 줍니다. 저자들의 표현으로는 IL은 호출 하나의 행동과 progress를 가르치고, RL은 agent가 실제로 그 호출을 부를 상태에서 그 호출을 끝낼 수 있는지를 봅니다. RL의 시작 상태와 reward는 Method 마지막에서 Appendix D의 식으로 자세히 보겠습니다.
 
 ## S031 · Tool-family residual adapter
 
@@ -222,7 +222,49 @@ Monitor는 최근 여러 값을 smoothing한 뒤, 일정 시점 전과 비교해
 
 뒤에서 볼 Table 3과 Table 4의 TAPT는 이 두 단계와 앞에서 본 tool별 residual adapter를 함께 사용한 구성입니다. Tool-family interface는 실행할 때 붙이는 구성이라 표에서도 따로 비교합니다.
 
-이렇게 학습한 VLA tool을 VLM에 연결한 것이 논문의 전체 시스템입니다.
+여기까지는 시범을 보고 배우는 과정이었습니다. RL을 적용한 실험에서는 같은 호출을 시뮬레이터에서 직접 연습시킵니다. 다음 장에서 그릇 잡기 호출 하나를 어떻게 연습시키는지 보겠습니다.
+
+## S034 · RL: 호출 하나를 연습하기
+
+**화면 1/7 · 세 식이 답하는 질문**
+
+앞에서는 시범을 보고 그릇 잡기 행동과 progress를 학습했습니다. RL을 적용하는 경우에는 같은 grasp 호출을 simulator에서 직접 시도해 보고, 정해진 시간 안에 그릇을 잡았는지에 따라 reward를 받습니다. Appendix D의 식을 따라, 이 호출 하나를 어디서 시작하고 어떻게 연습시키는지 보겠습니다.
+
+화면의 세 식이 Appendix D의 원문 그대로입니다. 그릇 잡기, grasp(bowl)을 RL로 연습시킨다고 하면 정해야 할 것이 세 가지입니다. Eq. (7)은 어디서 시작하는지, Eq. (8)은 무엇을 성공으로 세는지, Eq. (9)는 무엇을 높이도록 학습하는지입니다. 여기서 $g$는 grasp, $z$는 bowl입니다. 한 식씩 보겠습니다.
+
+**화면 2/7 · Eq. (7): 어디서 시작하나**
+
+먼저 Eq. (7), grasp(bowl)은 어디서 연습을 시작할까요? 원문은 호출 $(z,g)$마다 하나의 bounded subtask MDP를 정의하고, 그 시작 분포가 이 호출이 시작되어야 할 상태에서 출발한다고 설명합니다. $\mathcal S^0_{z,g}$는 그런 상태들의 모음입니다. 이 상태는 시범의 구간 경계, 또는 앞 호출이 성공한 실행에서 얻습니다. grasp(bowl)이라면 전체 작업의 처음이 아니라, reach(bowl)이 끝나 손이 그릇 근처에 있는 상태입니다.
+
+식의 오른쪽은 이 모음에 있는 상태 $\bar s$마다 같은 확률 $1/|\mathcal S^0_{z,g}|$을 주는 분포 $\rho_{z,g}$입니다. $\delta(s=\bar s)$는 $s$가 $\bar s$일 때만 값을 갖기 때문에, 결국 모음 안에서 하나를 고르게 뽑는다는 뜻입니다. 이렇게 뽑은 $s_0$가 이번 연습의 시작 상태입니다.
+
+**화면 3/7 · Eq. (8): 무엇을 성공으로 세나**
+
+다음은 Eq. (8), 무엇을 성공으로 셀까요? 호출마다 상태 기반 completion predicate $\psi_{z,g}(s)$가 있고, 값은 0 아니면 1입니다. RL 실험에서는 이것을 simulator state로 판정합니다. Table 9에 따르면 grasp는 목표 물체가 gripper에 잡혀 있는지를 접촉과 gripper 상태 정보로 확인합니다. LIBERO가 이미 정의한 공간 관계, 예를 들어 물체가 용기 안에 있거나 표면 위에 있는 조건은 LIBERO의 원래 predicate를 그대로 쓰고, reach나 grasp 같은 중간 호출에는 저자들이 상태 predicate를 추가했습니다.
+
+여기서 $\tau=(s_0,a_0,\dots,s_H)$는 길이가 제한된 rollout입니다. 앞의 Figure 6에서는 threshold를 $\tau$로 썼는데, 여기서는 rollout을 가리키는 다른 기호입니다. Eq. (8)은 $t=0$부터 $H$까지 중 한 번이라도 $\psi_{z,g}(s_t)=1$이 되면 reward 1, 아니면 0을 줍니다. 즉 horizon 안에 한 번이라도 그릇을 실제로 잡으면 성공입니다. 이 판정은 학습할 때 simulator가 주는 값이고, 실행 중 monitor가 보는 Progress Head의 추정치와는 다른 값입니다.
+
+**화면 4/7 · Table 9 · tool마다 다른 성공 조건**
+
+방금 Eq. (8)은 grasp의 성공 판정으로 읽었습니다. Table 9를 보면 같은 식에서 tool마다 어떤 조건을 성공으로 쓰는지 알 수 있습니다. Move는 LIBERO가 원래 가진 포함 관계나 표면 위 관계를 그대로 쓰고, reach, grasp, release, rotate, push는 저자들이 로봇과 물체 상태로 predicate를 추가했습니다. 예를 들어 reach는 end-effector가 대상에서 작업별 거리 threshold 안에 들어오면, rotate는 스토브 손잡이 각도 같은 관절 상태가 작업별 기준을 넘으면 성공입니다. 이 판정은 RL reward를 주는 데 쓰이고, 실행 중 Progress Head의 추정치와는 다른 것입니다.
+
+**화면 5/7 · Eq. (9): 무엇을 높이나**
+
+마지막으로 Eq. (9), RL은 무엇을 높이도록 학습할까요? 오른쪽 첫 줄이 답입니다. grasp(bowl)이라면 그릇 근처에서 시작해, 정해진 시간 안에 실제로 그릇을 잡을 확률을 높입니다.
+
+식으로 보면, 아래 조건부터 읽습니다. 연습할 호출 $(z,g)$를 고르고, $\mathcal M_{z,g}$에서 policy $\pi_{\theta,\phi_g}(\cdot\mid z)$로 rollout $\tau$를 만듭니다. 이 rollout은 Eq. (7)의 시작 상태에서 출발합니다. 그리고 Eq. (8)의 reward $R$의 기대값을 가장 크게 만드는 $\theta$와 $\Phi$를 찾습니다. $\theta$는 공유 backbone입니다. $\mathcal M_{z,g}$와 $\Phi$는 원문에 따로 풀어 쓰여 있지 않은데, 이 식에서는 각각 그 호출의 bounded subtask MDP, 그리고 tool family별 adapter들로 읽을 수 있습니다. $R$은 0 아니면 1이므로, 기대 reward가 곧 그 호출을 horizon 안에 끝낼 확률입니다. 저자들은 RL 단계가 현재 호출의 expected completion을 최적화한다고 표현하고, 실험에서는 이것을 GRPO로 구현했습니다.
+
+**화면 6/7 · GRPO: 같은 호출의 시도를 비교**
+
+그러면 GRPO는 이 성공 확률을 어떻게 높일까요? GRPO, Group Relative Policy Optimization은 같은 조건에서 여러 번 시도한 결과를 그룹으로 묶고, 그룹 안에서 reward를 비교해 policy를 업데이트하는 방법입니다. 설명을 위해 같은 시작 상태에서 grasp(bowl)을 네 번 시도했다고 하겠습니다. 결과가 성공, 실패, 성공, 실패라면 reward는 $[1,0,1,0]$이고 평균은 0.5입니다. 네 번 중 두 번 성공했다는 뜻입니다.
+
+평균보다 reward가 높은 두 시도는 양의 advantage를 받아 그 행동이 더 자주 나오도록, 낮은 두 시도는 음의 advantage를 받아 덜 나오도록 업데이트됩니다. 이렇게 하면 Eq. (9)의 성공 확률이 오르는 쪽으로 policy가 움직입니다. 이 계산 방식은 GRPO 원 논문의 설명이고, 이 논문에는 GRPO와 RLinf로 구현했다는 것까지 적혀 있습니다.
+
+**화면 7/7 · 그릇 잡기를 어디서부터 연습할까?**
+
+앞에서 grasp를 연습할 때 그릇 근처에서 시작한다고 했죠. 그런데 reach를 새로 학습하면 손이 멈추는 자세도 달라질 수 있습니다. 예전 reach의 끝 자세에서만 grasp를 연습했다면, 실제로 이어서 실행할 때 다른 자세를 넘겨받게 됩니다.
+
+그래서 한 차례 subtask RL을 한 뒤, 저자들은 지금의 tool들을 다시 이어서 실행했습니다. reach가 성공할 때마다 끝 상태를 저장하고, 다음 RL에서는 그중 하나에서 grasp를 시작합니다. 이렇게 reset pool을 갱신해 앞 동작이 실제로 끝나는 자세에서 뒤 동작을 연습시킨 겁니다. 저자들은 이 과정이 호출 간 연결을 개선했다고 보고합니다. 이제 시범 학습과 호출 단위 RL의 실험 결과를 보겠습니다.
 
 ## S039 · Experiments and Evaluation
 
@@ -230,7 +272,7 @@ Monitor는 최근 여러 값을 smoothing한 뒤, 일정 시점 전과 비교해
 
 ## S040 · 실험의 세 질문
 
-결과는 전체 작업 성공률부터 보겠습니다. VLAs-as-Tools로 긴 작업을 얼마나 더 잘 끝냈는지 보는 지표입니다. 여기서 성공은 중간 subtask 하나가 아니라, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
+결과는 전체 작업 성공률부터 보겠습니다. VLAs-as-Tools로 긴 작업을 얼마나 더 잘 끝냈는지 보는 지표입니다. 여기서 성공은 중간 subtask 하나가 아니라, 전체 작업의 완성으로, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
 
 이어서 Table 3의 invocation fidelity로 TAPT가 호출 지시 준수를 얼마나 높였는지 보겠습니다. 어떤 구성이 성능에 기여했는지는 Table 4의 ablation에서 확인합니다. 여기에 더해 부록의 Table 14로, 실행 중 상위 VLM을 얼마나 자주 부르는지도 보겠습니다.
 
@@ -260,13 +302,13 @@ RoboTwin-SA 열입니다. OpenVLA-OFT는 16.88에서 48.75로 31.87%p, $\pi_{0.5
 
 **화면 1/2 · LIBERO-Long에서 단계별 추가**
 
-Table 1에서는 시범으로 학습한 결과를 봤습니다. Figure 3 (a)는 강화학습으로 학습한 결과를 LIBERO-Long에서 네 조건으로 비교합니다. Standard RL은 긴 작업 전체의 성공에 reward를 줍니다. Invocation-aligned RL은 그릇 잡기처럼 호출 하나의 성공에 reward를 주고, TAPT는 여기에 TAPT 구성을 더하며, 마지막 줄은 interface까지 붙인 전체 구성입니다.
+Table 1에서는 시범으로 학습한 결과를 봤습니다. Figure 3 (a)는 강화학습으로 학습한 결과를 LIBERO-Long에서 네 조건으로 비교합니다. Standard RL은 긴 작업 전체의 성공에 reward를 줍니다. Invocation-aligned RL은 Method에서 본 것처럼 호출 하나의 성공에 reward를 주고, TAPT는 여기에 TAPT 구성을 더하며, 마지막 줄은 interface까지 붙인 전체 구성입니다.
 
 OpenVLA-OFT는 78.8, 79.0, 80.0, 82.6이고, $\pi_{0.5}$는 80.0, 89.0, 89.2, 91.2입니다. 전체 구성은 Standard RL보다 각각 3.8, 11.2%p 높고, interface를 붙인 마지막 단계만 보면 TAPT 대비 2.6, 2.0%p 높습니다. 저자들은 이 마지막 차이를 high-level planning과 agent–tool interaction의 이득으로 봅니다.
 
 **화면 2/2 · CALVIN의 기존 subtask 구조**
 
-(b)는 CALVIN입니다. 여기서는 저자들의 데이터 분할 대신, CALVIN이 원래 제공하는 subtask annotation으로 각 호출을 어디서 시작하고 무엇을 성공으로 셀지 정했습니다. 성공 여부는 CALVIN의 기존 상태 기반 기준으로 판정합니다. $\pi_{0.5}$로 Standard RL 76.0에서 Invocation-aligned RL 78.8, 전체 TAPT 82.3으로 올랐습니다. 저자들은 이 결과로 개선이 자신들의 데이터 분할 방식에만 묶여 있지 않다고 해석합니다.
+(b)는 CALVIN입니다. 여기서는 저자들의 데이터 분할 대신, CALVIN이 원래 제공하는 subtask annotation으로 Eq. (7)의 시작 상태와 Eq. (8)의 reward를 정했습니다. 성공 판정도 CALVIN의 상태 기반 판정을 그대로 씁니다. $\pi_{0.5}$로 Standard RL 76.0에서 Invocation-aligned RL 78.8, 전체 TAPT 82.3으로 올랐습니다. 저자들은 이 결과로 개선이 자신들의 데이터 분할 방식에만 묶여 있지 않다고 해석합니다.
 
 ## S043 · Table 2: 최신 벤치마크
 
@@ -402,7 +444,7 @@ Figure 5처럼 progress가 replanning을 일으키는 구조라면, 상위 VLM�
 
 앞 동작이 끝나는 자세가 달라져도 뒤 동작이 잘 이어지려면, 시작 자세와 완료 판정을 함께 살펴봐야 합니다.
 
-첫째, 처음부터 grasp를 다양한 위치와 각도에서 연습시키면 reset pool을 갱신할 필요가 줄까요? Reset pool은 호출을 연습할 때 꺼내 쓰는 시작 상태의 모음입니다. 저자들은 한 차례 RL을 한 뒤 앞 동작이 실제로 끝난 자세를 모아서 이 목록을 갱신했고, 그 효과를 Table 10에서 정성적으로 비교했습니다. 시작 상태를 다양화하는 방법과 갱신하는 방법의 데이터 수집·학습 비용과 성공률, 그리고 배포 후 물체나 배치가 바뀔 때 얼마나 자주 갱신해야 하는지는 비교되지 않았습니다.
+첫째, 처음부터 grasp를 다양한 위치와 각도에서 연습시키면 reset pool을 갱신할 필요가 줄까요? 원문은 한 차례 RL 뒤 실제 경계 상태로 갱신하는 절차와 그 효과를 Table 10에서 수치 없이 정리합니다. 시작 상태를 다양화하는 방법과 갱신하는 방법의 데이터 수집·학습 비용과 성공률, 그리고 배포 후 물체나 배치가 바뀔 때 얼마나 자주 갱신해야 하는지는 비교되지 않았습니다.
 
 둘째, progress threshold 0.90은 어떻게 정했고, progress는 얼마나 정확할까요? Figure 6은 $\tau=0.90$을 표시하고, monitor는 smoothing과 최근 progress 증가량을 함께 씁니다. 저자들은 progress를 temporal proxy라고 설명합니다. 0.90을 고른 근거, 연속 샘플 수나 비교 시점의 길이, 그리고 너무 일찍 또는 늦게 다음 tool로 넘어가는 비율은 보고되지 않았습니다.
 
@@ -415,45 +457,3 @@ Figure 5처럼 progress가 replanning을 일으키는 구조라면, 상위 VLM�
 ## S060 · Q&A
 
 들어 주셔서 감사합니다. 질문 받겠습니다.
-
-## S034 · RL: 호출 하나를 연습하기
-
-**화면 1/7 · 세 식이 답하는 질문**
-
-부록에서는 Figure 3에 나온 호출 단위 RL이 어떻게 학습되는지 살펴보겠습니다. 그릇 잡기를 예로 들면, 로봇은 simulator에서 grasp를 직접 시도하고 정해진 시간 안에 그릇을 잡으면 reward를 받습니다.
-
-화면의 세 식이 Appendix D의 원문 그대로입니다. 그릇 잡기, grasp(bowl)을 RL로 연습시킨다고 하면 정해야 할 것이 세 가지입니다. Eq. (7)은 어디서 시작하는지, Eq. (8)은 무엇을 성공으로 세는지, Eq. (9)는 무엇을 높이도록 학습하는지입니다. 여기서 $g$는 grasp, $z$는 bowl입니다. 한 식씩 보겠습니다.
-
-**화면 2/7 · Eq. (7): 어디서 시작하나**
-
-먼저 Eq. (7), grasp(bowl)은 어디서 연습을 시작할까요? 원문은 호출 $(z,g)$마다 하나의 bounded subtask MDP를 정의하고, 그 시작 분포가 이 호출이 시작되어야 할 상태에서 출발한다고 설명합니다. $\mathcal S^0_{z,g}$는 그런 상태들의 모음입니다. 이 상태는 시범의 구간 경계, 또는 앞 호출이 성공한 실행에서 얻습니다. grasp(bowl)이라면 전체 작업의 처음이 아니라, reach(bowl)이 끝나 손이 그릇 근처에 있는 상태입니다.
-
-식의 오른쪽은 이 모음에 있는 상태 $\bar s$마다 같은 확률 $1/|\mathcal S^0_{z,g}|$을 주는 분포 $\rho_{z,g}$입니다. $\delta(s=\bar s)$는 $s$가 $\bar s$일 때만 값을 갖기 때문에, 결국 모음 안에서 하나를 고르게 뽑는다는 뜻입니다. 이렇게 뽑은 $s_0$가 이번 연습의 시작 상태입니다.
-
-**화면 3/7 · Eq. (8): 무엇을 성공으로 세나**
-
-다음은 Eq. (8), 무엇을 성공으로 셀까요? 호출마다 상태 기반 completion predicate $\psi_{z,g}(s)$가 있고, 값은 0 아니면 1입니다. RL 실험에서는 이것을 simulator state로 판정합니다. Table 9에 따르면 grasp는 목표 물체가 gripper에 잡혀 있는지를 접촉과 gripper 상태 정보로 확인합니다. LIBERO가 이미 정의한 공간 관계, 예를 들어 물체가 용기 안에 있거나 표면 위에 있는 조건은 LIBERO의 원래 predicate를 그대로 쓰고, reach나 grasp 같은 중간 호출에는 저자들이 상태 predicate를 추가했습니다.
-
-여기서 $\tau=(s_0,a_0,\dots,s_H)$는 길이가 제한된 rollout입니다. 앞의 Figure 6에서는 threshold를 $\tau$로 썼는데, 여기서는 rollout을 가리키는 다른 기호입니다. Eq. (8)은 $t=0$부터 $H$까지 중 한 번이라도 $\psi_{z,g}(s_t)=1$이 되면 reward 1, 아니면 0을 줍니다. 즉 horizon 안에 한 번이라도 그릇을 실제로 잡으면 성공입니다. 이 판정은 학습할 때 simulator가 주는 값이고, 실행 중 monitor가 보는 Progress Head의 추정치와는 다른 값입니다.
-
-**화면 4/7 · Table 9 · tool마다 다른 성공 조건**
-
-방금 Eq. (8)은 grasp의 성공 판정으로 읽었습니다. Table 9를 보면 같은 식에서 tool마다 어떤 조건을 성공으로 쓰는지 알 수 있습니다. Move는 LIBERO가 원래 가진 포함 관계나 표면 위 관계를 그대로 쓰고, reach, grasp, release, rotate, push는 저자들이 로봇과 물체 상태로 predicate를 추가했습니다. 예를 들어 reach는 end-effector가 대상에서 작업별 거리 threshold 안에 들어오면, rotate는 스토브 손잡이 각도 같은 관절 상태가 작업별 기준을 넘으면 성공입니다. 이 판정은 RL reward를 주는 데 쓰이고, 실행 중 Progress Head의 추정치와는 다른 것입니다.
-
-**화면 5/7 · Eq. (9): 무엇을 높이나**
-
-마지막으로 Eq. (9), RL은 무엇을 높이도록 학습할까요? 오른쪽 첫 줄이 답입니다. grasp(bowl)이라면 그릇 근처에서 시작해, 정해진 시간 안에 실제로 그릇을 잡을 확률을 높입니다.
-
-식으로 보면, 아래 조건부터 읽습니다. 연습할 호출 $(z,g)$를 고르고, $\mathcal M_{z,g}$에서 policy $\pi_{\theta,\phi_g}(\cdot\mid z)$로 rollout $\tau$를 만듭니다. 이 rollout은 Eq. (7)의 시작 상태에서 출발합니다. 그리고 Eq. (8)의 reward $R$의 기대값을 가장 크게 만드는 $\theta$와 $\Phi$를 찾습니다. $\theta$는 공유 backbone입니다. $\mathcal M_{z,g}$와 $\Phi$는 원문에 따로 풀어 쓰여 있지 않은데, 이 식에서는 각각 그 호출의 bounded subtask MDP, 그리고 tool family별 adapter들로 읽을 수 있습니다. $R$은 0 아니면 1이므로, 기대 reward가 곧 그 호출을 horizon 안에 끝낼 확률입니다. 저자들은 RL 단계가 현재 호출의 expected completion을 최적화한다고 표현하고, 실험에서는 이것을 GRPO로 구현했습니다.
-
-**화면 6/7 · GRPO: 같은 호출의 시도를 비교**
-
-그러면 GRPO는 이 성공 확률을 어떻게 높일까요? GRPO, Group Relative Policy Optimization은 같은 조건에서 여러 번 시도한 결과를 그룹으로 묶고, 그룹 안에서 reward를 비교해 policy를 업데이트하는 방법입니다. 설명을 위해 같은 시작 상태에서 grasp(bowl)을 네 번 시도했다고 하겠습니다. 결과가 성공, 실패, 성공, 실패라면 reward는 $[1,0,1,0]$이고 평균은 0.5입니다. 네 번 중 두 번 성공했다는 뜻입니다.
-
-평균보다 reward가 높은 두 시도는 양의 advantage를 받아 그 행동이 더 자주 나오도록, 낮은 두 시도는 음의 advantage를 받아 덜 나오도록 업데이트됩니다. 이렇게 하면 Eq. (9)의 성공 확률이 오르는 쪽으로 policy가 움직입니다. 이 계산 방식은 GRPO 원 논문의 설명이고, 이 논문에는 GRPO와 RLinf로 구현했다는 것까지 적혀 있습니다.
-
-**화면 7/7 · 그릇 잡기를 어디서부터 연습할까?**
-
-앞에서 grasp를 연습할 때 그릇 근처에서 시작한다고 했죠. 그런데 reach를 새로 학습하면 손이 멈추는 자세도 달라질 수 있습니다. 예전 reach의 끝 자세에서만 grasp를 연습했다면, 실제로 이어서 실행할 때 다른 자세를 넘겨받게 됩니다.
-
-그래서 한 차례 subtask RL을 한 뒤, 저자들은 지금의 tool들을 다시 이어서 실행했습니다. reach가 성공할 때마다 끝 상태를 저장하고, 다음 RL에서는 그중 하나에서 grasp를 시작합니다. 이렇게 reset pool을 갱신해 앞 동작이 실제로 끝나는 자세에서 뒤 동작을 연습시킨 겁니다. 저자들은 이 과정이 호출 간 연결을 개선했다고 보고합니다.
