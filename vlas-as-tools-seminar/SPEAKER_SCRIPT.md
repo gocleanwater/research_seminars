@@ -144,19 +144,19 @@ Monitor는 최근 여러 값을 smoothing한 뒤, 일정 시점 전과 비교해
 
 **화면 1/5 · TAPT의 세 단계**
 
-TAPT, Tool-Aligned Post-Training의 핵심은 실행할 때 부르는 단위 그대로 VLA를 학습시키는 겁니다. 그릇을 서랍에 넣는 시범에서 잡기에 해당하는 구간을 잘라, “그릇을 잡아”라는 지시와 그 구간의 행동을 짝지어 줍니다. 세 단계입니다. 첫째, 학습 데이터를 호출 단위로 다시 만듭니다. 둘째, tool-family label이 실제 실행 경로를 고르도록 residual adapter를 붙입니다. 셋째, 요청된 행동과 그 호출의 progress를 함께 학습합니다. imitation learning과 reinforcement learning 모두 이 호출 단위를 씁니다. 첫 단계부터 보겠습니다.
+TAPT의 핵심은 실행할 때 부르는 단위 그대로 VLA를 학습시키는 겁니다. 그릇을 서랍에 넣는 시범에서 잡기에 해당하는 구간을 잘라, “그릇을 잡아”라는 지시와 그 구간의 행동을 짝지어 줍니다. 세 단계입니다. 첫째, 학습 데이터를 호출 단위로 다시 만듭니다. 둘째, tool-family label이 실제 실행 경로를 고르도록 residual adapter를 붙입니다. 셋째, 요청된 행동과 그 호출의 progress를 함께 학습합니다. imitation learning과 reinforcement learning 모두 이 호출 단위를 씁니다. 첫 단계부터 보겠습니다.
 
 **화면 2/5 · Figure 7: 경계와 label은 다른 단계**
 
 Figure 7은 시범 하나를 호출 단위 데이터로 바꾸는 automatic labeling pipeline입니다. 이 그림의 시범은 그릇을 접시에 놓는 작업으로, Figure 2와 목적지는 다르지만 reach, grasp, move 다음에 release가 붙는 같은 흐름입니다.
 
-위쪽을 왼쪽부터 읽으면, 1번 raw trajectory video를 2번 multimodal video-language model이 먼저 전체적으로 봅니다. 아래 Trajectory-level context의 Global summary가 그 결과로, 그릇을 집어 접시 위에 놓는다는 요약입니다. 그다음 두 단계를 구별해야 합니다. 청록 상자의 3번 state-change-based segmentation은 구간을 어디서 자를지, 즉 경계 후보를 찾습니다. 주황 상자의 4번 definition-conditioned labeling은 잘린 구간마다 어떤 tool family인지 label을 정합니다. 5번이 그 결과인 invocation-aligned output입니다. 경계 후보부터 보겠습니다.
+위쪽을 왼쪽부터 읽으면, 1번 원본 영상을 2번 multimodal VLM이 먼저 전체적으로 봅니다. 아래 Trajectory-level context의 Global summary가 그 결과로, 그릇을 집어 접시 위에 놓는다는 요약입니다. 그다음 두 단계를 구별해야 합니다. 청록 상자의 3번 state-change-based segmentation은 구간을 어디서 자를지, 즉 경계 후보를 찾습니다. 주황 상자의 4번 definition-conditioned labeling은 잘린 구간마다 어떤 tool family인지 label을 정합니다. 5번이 그 결과인 invocation-aligned output입니다. 경계 후보부터 보겠습니다.
 
 **화면 3/5 · 경계 후보: 그리퍼 전환과 상대 움직임**
 
 아래쪽 그림의 주황 상자, Gripper 곡선에는 47번 프레임에 gripper closes, 98번 프레임에 gripper opens가 표시되어 있습니다. 저자들은 그리퍼가 열리고 닫히는 전환이 grasp와 release의 경계를 분명하게 준다고 설명합니다.
 
-청록 상자의 Rel. trans. vel.과 Rel. ang. vel.은 end-effector와 물체 사이의 상대 이동 속도와 상대 각속도입니다. 그리퍼 상태가 같은 구간은 이런 움직임 변화로 나눕니다. 그림의 62번 경계에서는 그리퍼 곡선은 그대로이고, 상대 이동 속도가 오르기 시작합니다. 저자들은 이 움직임 단서가 push, pull, rotate처럼 비슷한 동작을 구분하는 데 쓰인다고 설명합니다. 다만 원문은 이 단서들이 경계를 제안할 뿐, 단서만으로 label을 정하지는 않는다고 밝힙니다.
+청록 상자의 Rel. trans. vel.과 Rel. ang. vel.은 end-effector와 물체 사이의 상대 이동 속도와 상대 각속도입니다. 그리퍼 상태가 같은 구간은 이런 움직임 변화로 나눕니다. 그림의 62번 경계에서는 그리퍼 곡선은 그대로이고, 상대 이동 속도가 오르기 시작합니다. 저자들은 이 움직임 단서가 push, pull, rotate처럼 비슷한 동작을 구분하는 데 쓰인다고 설명합니다. 다만 논문은 이 단서들이 경계를 제안할 뿐, 단서만으로 label을 정하지는 않는다고 밝힙니다.
 
 **화면 4/5 · Family label: 전체 맥락과 Table 6 정의**
 
@@ -170,7 +170,7 @@ Figure 7은 시범 하나를 호출 단위 데이터로 바꾸는 automatic labe
 
 IL 단위 $x_{\mathrm{IL}}$은 한 구간의 관측 $o_{1:T}$, 지시 $z$, tool label $g$, 행동 $a_{1:T}$, progress target $p^\star_{1:T}$를 묶은 것입니다. $T$는 그 구간의 길이입니다. 즉 grasp('bowl') 구간에서 어떤 행동을 했고 진행이 어땠는지를 가르칩니다.
 
-RL도 전체 작업이 아니라 같은 호출 하나를 단위로 삼습니다. 그 호출이 시작될 상태에서 출발하고, 그 호출을 끝냈는지로 reward를 줍니다. 저자들의 표현으로는 IL은 호출 하나의 행동과 progress를 가르치고, RL은 agent가 실제로 그 호출을 부를 상태에서 그 호출을 끝낼 수 있는지를 봅니다. RL의 시작 상태와 reward는 실험에서 RL 결과를 보기 직전에 Appendix D의 식으로 자세히 보겠습니다.
+RL도 전체 작업이 아니라 같은 호출 하나를 단위로 삼습니다. 그 호출이 시작될 상태에서 출발하고, 그 호출을 끝냈는지로 reward를 줍니다. 저자들의 표현으로는 IL은 호출 하나의 행동과 progress를 가르치고, RL은 agent가 실제로 그 호출을 부를 상태에서 그 호출을 끝낼 수 있는지를 봅니다. RL의 시작 상태와 reward는 뒤에 실험 섹션에서 RL 결과를 보기 직전에 Appendix D의 식으로 자세히 보겠습니다.
 
 ## S031 · Tool-family residual adapter
 
@@ -471,4 +471,3 @@ Table 13은 OpenVLA-OFT VLA tool family를 고정하고 상위 VLM만 바꾼 LIB
 ## S060 · Q&A
 
 들어 주셔서 감사합니다. 질문 받겠습니다.
-
