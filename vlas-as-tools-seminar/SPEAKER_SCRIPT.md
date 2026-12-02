@@ -184,13 +184,13 @@ TAPT의 두 번째 단계입니다. label $g$는 VLA 안에서 무엇을 바꿀�
 
 그러면 호출 하나 동안 행동은 어떤 policy에서 나올까요? 실행할 때 agent가 $c_k=(g_k,z_k)$를 보내면, 선택된 residual path는 그 호출이 끝날 때까지 유지됩니다. Eq. (5)는 앞의 Eq. (2)에서 tool을 $T_{g_k}$라고 썼던 것을, 공유 파라미터 $\theta$와 이번 호출의 adapter 파라미터 $\phi_{g_k}$로 이루어진 정책 $\pi_{\theta,\phi_{g_k}}$로 구체화한 식입니다. 입력은 똑같이 관측 $o_t$, 지시 $z_k$, 짧은 이력 $h_t$입니다. Progress Head도 같은 backbone feature를 씁니다.
 
-저자들은 adapter가 low-rank라서 tool family를 늘려도 파라미터가 조금만 는다고 설명합니다. Appendix E.1의 Table 11에서 OpenVLA-OFT에 adapter를 붙이면, adapter 없는 OpenVLA-OFT 대비 파라미터는 1.09배, inference time은 1.07배입니다.
+저자들은 adapter가 LoRA의 low-rank라서 tool family를 늘려도 파라미터가 조금만 는다고 설명합니다. Appendix E.1의 Table 11에서 OpenVLA-OFT에 adapter를 붙이면, adapter 없는 OpenVLA-OFT 대비 파라미터는 1.09배, inference time은 1.07배입니다.
 
 **화면 3/3 · 새 동작은 새 adapter로**
 
 그렇다면 기존 tool로 할 수 없는 새 동작이 필요할 때는 어떻게 할까요? 저자들은 기존 family를 새로 조합해서 표현할 수 있는 작업이라면 planner가 새 호출 순서를 만들면 되지만, 사전학습과 adaptation 데이터에 없던 primitive는 새 시범이 있어야 한다고 말합니다. 시범이 생기면 backbone과 기존 adapter는 고정하고 새 tool의 adapter만 학습할 수 있습니다.
 
-Appendix C.2의 Table 8이 이것을 시험합니다. Stage 1에서 reach, grasp, move, release, rotate 다섯 개를 배우고, Stage 2에서 pull, Stage 3에서 push를 추가합니다. 이전 데이터 replay 없이, 새 동작이 생길 때마다 전체 policy를 계속 fine-tuning하는 방식과 비교합니다. New는 새로 추가한 tool의 성공률, Ret.은 이전에 배운 tool의 보존율입니다.
+Appendix C.2의 Table 8이 이것을 시험합니다. Stage 1에서 다섯 개의 동작을 배우고, Stage 2에서 pull, Stage 3에서 push를 추가합니다. 이전 데이터 replay 없이, 새 동작이 생길 때마다 전체 policy를 계속 fine-tuning하는 방식과 비교합니다. New는 새로 추가한 tool의 성공률, Ret.은 이전에 배운 tool의 보존율입니다.
 
 청록 상자의 S3 New, 새로 배운 push의 성공률은 두 방식 모두 98.8%입니다. 차이는 주황 상자의 보존에서 납니다. Stage 3 뒤 기존 skill 보존율은 전체 fine-tuning이 86.4%, adapter만 추가한 방식이 97.6%이고, 일곱 family를 모두 쓴 최종 LIBERO-Long 성공률은 82.4%와 95.0%입니다. 그럼 tool family는 얼마나 잘게 나눠야 할까요? 바로 다음에 두 구성을 비교한 Table 7을 보겠습니다.
 
@@ -198,7 +198,7 @@ Appendix C.2의 Table 8이 이것을 시험합니다. Stage 1에서 reach, grasp
 
 **화면 1/2 · Table 7: taxonomy 비교**
 
-앞에서는 tool family를 하나씩 추가하는 방법을 봤습니다. 이번에는 같은 작업에서 동작을 어떻게 묶느냐에 따라 결과가 달라지는지 보겠습니다. Appendix C.1의 Table 7은 $\pi_{0.5}$로 LIBERO-Long에서 두 taxonomy를 비교합니다. pick, place, open, close, rotate 다섯 개의 Coarse는 96.6%, 지금 쓰는 reach, grasp, move, release, pull, push, rotate 일곱 개는 97.2%로, 표에서 계산하면 0.6%p 차이입니다. 두 목록은 나누는 정도뿐 아니라 구성도 다릅니다. 저자들은 이 작은 차이를 근거로 성능이 정확한 taxonomy 선택에 크게 민감하지 않고, 움직임과 접촉 primitive를 나누는 것이 유용한 inductive bias가 된다고 해석합니다.
+앞에서는 tool family를 하나씩 추가하는 방법을 봤습니다. 이번에는 같은 작업에서 동작을 어떻게 묶느냐에 따라 결과가 달라지는지 보겠습니다. Appendix C.1의 Table 7은 $\pi_{0.5}$로 LIBERO-Long에서 두 taxonomy를 비교합니다. 다섯 개의 동작으로 나눴을 때 Coarse는 96.6%, 일곱 개의 동작으로 나눌 때는 97.2%로, 표에서 계산하면 0.6%p 차이입니다. 두 목록은 나누는 정도뿐 아니라 구성도 다릅니다. 저자들은 이 작은 차이를 근거로 성능이 정확한 taxonomy 선택에 크게 민감하지 않고, 움직임과 접촉 primitive를 나누는 것이 유용한 inductive bias가 된다고 해석합니다.
 
 **화면 2/2 · Table 11: adapter 비용**
 
