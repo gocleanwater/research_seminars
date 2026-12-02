@@ -282,11 +282,9 @@ Table 3과 Table 4에서 TAPT는 IA SFT, IA Post-train, residual adapters를 모
 
 ## S040 · 실험의 세 질문
 
-저자들은 실험으로 세 가지를 묻습니다.
+결과는 전체 작업 성공률부터 보겠습니다. VLAs-as-Tools로 긴 작업을 얼마나 더 잘 끝냈는지 보는 지표입니다. 여기서 성공은 중간 subtask 하나가 아니라, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
 
-첫째, VLAs-as-Tools로 긴 작업을 더 잘 끝내는가입니다. 이 질문은 전체 작업의 success rate로 봅니다. 여기서 성공은 중간 subtask 하나가 아니라, 예를 들어 그릇이 최종적으로 서랍 안에 들어가야 성공입니다. Imitation learning은 Table 1, reinforcement learning은 Figure 3, 추가 benchmark는 Table 2, 실제 로봇은 Table 5입니다.
-
-둘째, TAPT가 VLA를 호출 지시에 더 충실하게 만드는가입니다. 긴 작업의 성공만으로는 이걸 알 수 없기 때문에, invocation fidelity라는 별도 지표로 Table 3에서 봅니다. 셋째, 어떤 구성이 성능에 기여하는가는 Table 4의 ablation입니다. 여기에 더해 부록의 Table 14로, 실행 중 상위 VLM을 얼마나 자주 부르는지도 보겠습니다.
+이어서 Table 3의 invocation fidelity로 TAPT가 호출 지시 준수를 얼마나 높였는지 보겠습니다. 어떤 구성이 성능에 기여했는지는 Table 4의 ablation에서 확인합니다. 여기에 더해 부록의 Table 14로, 실행 중 상위 VLM을 얼마나 자주 부르는지도 보겠습니다.
 
 실험은 simulation의 다섯 benchmark와 지시 충실도를 보는 LIBERO-IF, 그리고 실제 Franka 로봇의 세 작업에서 이뤄졌습니다. 주요 backbone은 OpenVLA-OFT와 $\pi_{0.5}$이고, OpenVLA를 추가 baseline으로 씁니다. Appendix G에 따르면 같은 benchmark 안에서는 모든 방법에 같은 작업, 초기 상태, 평가 예산, 성공 조건을 적용했습니다.
 
@@ -364,7 +362,7 @@ Table 5가 결과입니다. 왼쪽이 fine-tuned $\pi_{0.5}$, 오른쪽이 VLAs-
 
 **화면 1/2 · LIBERO-IF와 두 지표**
 
-두 번째 질문, TAPT가 호출 지시에 더 충실하게 만드는가입니다. 저자들은 긴 작업의 성공만으로는 VLA가 agent에게 더 믿을 만한 tool이 되었는지 알 수 없다고 말합니다. 그래서 LIBERO-IF를 만들었습니다.
+이제 처음 제시한 TAPT 가설을 확인하겠습니다. 저자들은 긴 작업의 성공만으로는 VLA가 agent에게 더 믿을 만한 tool이 되었는지 알 수 없다고 말합니다. 그래서 LIBERO-IF를 만들었습니다.
 
 LIBERO-IF는 LIBERO-10의 익숙한 장면을 그대로 두고, 호출하는 목표를 바꾼 10개 작업입니다. 대상 물체나 공간 관계, 멈출 지점을 바꿉니다. 상위 계획은 고정하고 executor의 TAPT 구성만 하나씩 켭니다.
 
