@@ -170,7 +170,7 @@ Figure 7은 시범 하나를 호출 단위 데이터로 바꾸는 automatic labe
 
 IL 단위 $x_{\mathrm{IL}}$은 한 구간의 관측 $o_{1:T}$, 지시 $z$, tool label $g$, 행동 $a_{1:T}$, progress target $p^\star_{1:T}$를 묶은 것입니다. $T$는 그 구간의 길이입니다. 즉 grasp('bowl') 구간에서 어떤 행동을 했고 진행이 어땠는지를 가르칩니다.
 
-RL도 전체 작업이 아니라 같은 호출 하나를 단위로 삼습니다. 그 호출이 시작될 상태에서 출발하고, 그 호출을 끝냈는지로 reward를 줍니다. 저자들의 표현으로는 IL은 호출 하나의 행동과 progress를 가르치고, RL은 agent가 실제로 그 호출을 부를 상태에서 그 호출을 끝낼 수 있는지를 봅니다. RL의 시작 상태와 reward는 뒤에 실험 섹션에서 RL 결과를 보기 직전에 Appendix D의 식으로 자세히 보겠습니다.
+RL도 전체 작업이 아니라 같은 호출 하나를 단위로 삼습니다. 그 호출이 시작될 상태에서 출발하고, 그 호출을 끝냈는지로 reward를 줍니다. 저자들의 표현으로는 IL은 호출 하나의 행동과 progress를 가르치고, RL은 agent가 실제로 그 호출을 부를 상태에서 그 호출을 끝낼 수 있는지를 봅니다. RL의 시작 상태와 reward는 뒤에 실험 섹션 전에서 RL 결과를 보기 직전에 Appendix D의 식으로 자세히 보겠습니다.
 
 ## S031 · Tool-family residual adapter
 
@@ -208,17 +208,19 @@ Appendix C.2의 Table 8이 이것을 시험합니다. Stage 1에서 다섯 개�
 
 **화면 2/3 · Progress target은 시간 위치**
 
-그럼 progress의 정답, target은 무엇일까요? Appendix A에 따르면 target은 $p_t^\star=(t-1)/(T-1)$, 구간 안의 정규화된 시간 위치입니다. 구간의 첫 프레임은 0, 마지막 프레임은 1이고, 그 사이는 시간에 따라 일정하게 오릅니다.
+그럼 Progress Head가 맞혀야 할 값은 어떻게 정할까요? 시범에서 그릇을 잡는 구간을 잘라, 첫 프레임에 0, 마지막 프레임에 1을 줍니다. 그 사이 값은 수식처럼 시간에 따라 일정하게 올라갑니다.
 
-그래서 target은 물리적인 상태가 아니라 시간에서 옵니다. 예를 들어 grasp 시범 두 개가 있다고 하겠습니다. 두 시범 모두 절반이 지났어도, 하나는 이미 그릇을 잡았고 다른 하나는 아직 손을 맞추는 중일 수 있습니다. 두 프레임의 target은 모두 0.5입니다.
+화면의 두 시범을 보면, 같은 중간 지점에서 A는 이미 그릇을 잡았고 B는 아직 그리퍼 위치를 맞추고 있습니다. 그래도 두 프레임의 학습 target은 똑같이 0.5입니다. 여기서 0.5는 시범 구간의 절반이 지났다는 뜻입니다.
 
-실행할 때는 Progress Head가 현재 backbone feature $b_t$에서 $\hat p_t=\psi_\omega(b_t)$로 progress를 예측합니다. Figure 6에서 0.39에 머문 값도 이 예측값입니다. 저자들은 이 값이 시간 위치로 학습한 temporal proxy라서, 물리적 실행 상태와 상관되지만 의미상의 완료를 정확히 보정한 값은 아니라고 밝힙니다.
+실제로 로봇을 움직일 때는 Progress Head가 현재 관측을 반영한 backbone feature $b_t$를 받아 $\hat p_t=\psi_\omega(b_t)$를 예측합니다. 이렇게 얻은 값은 지금 호출이 얼마나 진행됐는지 가늠하는 데 쓰입니다. 학습할 때 기준으로 삼은 게 시범의 시간 위치이기 때문에, 이 값만으로 그릇을 잡는 동작이 실제로 끝났는지까지 정확히 알기는 어렵습니다.
 
-**화면 3/3 · 학습 단계의 이름**
+**화면 3/3 · 공통 시범에서 벤치마크 시범으로**
 
-실험 표에서 이 학습 단계들이 이름으로 나오기 때문에 여기서 정리하겠습니다. IA는 invocation-aligned의 약자입니다. 먼저 IA Post-train은 benchmark에 맞추기 전에, 호출 단위로 나눈 공통 데이터 DROID-split에서 한 epoch 학습하는 중간 단계입니다. 다음 IA SFT는 LIBERO-Long-split, RoboTwin-split처럼 benchmark별 시범을 호출 단위로 나눠 supervised adaptation하는 단계입니다. “-split”은 앞의 pipeline으로 나눈 데이터라는 뜻입니다. RL을 쓰는 실험에서는 같은 호출 단위 reward를 GRPO로 최적화하고, 구현은 RLinf를 썼습니다.
+방금 본 학습 목표를 실제로 어떤 데이터에 적용했을까요? 먼저 여러 작업이 담긴 DROID 시범을 호출 단위로 나눠 학습합니다. 이게 IA Post-train입니다. 그다음에는 LIBERO-Long이나 RoboTwin처럼 로봇을 평가할 벤치마크의 시범을 같은 방식으로 나눠, 그 환경에 맞게 추가 학습합니다. 이 단계가 IA SFT입니다.
 
-Table 3과 Table 4에서 TAPT는 IA SFT, IA Post-train, residual adapters를 모두 켠 executor를 뜻합니다. Tool-family interface는 실행할 때의 구성이라 표에서 따로 켜고 끕니다.
+뒤에서 볼 Table 3과 Table 4의 TAPT는 이 두 단계와 앞에서 본 tool별 residual adapter를 함께 사용한 구성입니다. Tool-family interface는 실행할 때 붙이는 구성이라 표에서도 따로 비교합니다.
+
+여기까지는 시범을 보고 배우는 과정이었습니다. RL을 적용한 실험에서는 같은 호출을 시뮬레이터에서 직접 연습시킵니다. 다음 장에서 그릇 잡기 호출 하나를 어떻게 연습시키는지 보겠습니다.
 
 ## S034 · RL: 호출 하나를 연습하기
 
