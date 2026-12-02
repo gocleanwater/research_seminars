@@ -204,7 +204,9 @@ Appendix C.2의 Table 8이 이것을 시험합니다. Stage 1에서 다섯 개�
 
 앞에서 호출을 어떻게 잘라 데이터로 만들고, label로 어느 adapter를 고르는지 봤습니다. Figure 2에서 그 VLA가 내보낸 것은 행동과 progress였죠. TAPT의 imitation learning은 두 출력을 함께 학습합니다. 호출 하나를 학습할 때 각각 무엇과 비교할까요? Eq. (6)이 그 목표입니다. 데이터는 호출 단위로 정리한 corpus $\mathcal D^{\mathrm{inv}}_{\mathrm{mid}}$에서 뽑고, 한 샘플은 앞에서 본 $(o,z,g,a,p^\star)$입니다.
 
-괄호 안의 첫째 항은 시범 행동의 negative log-likelihood입니다. label $g$로 고른 adapter 경로 $\pi_{\theta,\phi_g}$가 그 구간의 시범 행동 $a_t$를 재현하도록 학습합니다. 둘째 항은 Progress Head의 예측 $\hat p_t$와 target $p_t^\star$의 제곱오차를 구간 길이 $T$로 평균 낸 것이고, $\lambda_{\mathrm{prog}}$로 비중을 정합니다. Appendix A에 따르면 $\lambda_{\mathrm{prog}}=0.1$입니다. 두 항을 함께 최적화해서 VLA가 interface의 양쪽, 즉 호출을 실행하는 일과 progress를 돌려주는 일을 모두 배웁니다.
+왼쪽의 행동 항부터 볼게요. 그릇을 잡는 시범이라면, 잡기용 adapter가 선택된 VLA가 시범에서 로봇이 했던 동작 $a_t$를 따라 하도록 학습합니다.
+
+오른쪽의 progress 항은 진행도를 맞히는 부분입니다. Progress Head가 예측한 값 $\hat p_t$를 각 프레임에 붙인 목표값 $p_t^\star$와 비교하고, 둘의 차이가 작아지도록 학습합니다. 이렇게 한 번의 호출을 실행하는 법과 얼마나 진행됐는지 알려주는 법을 함께 배웁니다.
 
 **화면 2/3 · Progress target은 시간 위치**
 
