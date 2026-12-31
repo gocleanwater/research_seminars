@@ -21,3 +21,8 @@
 /vlas-as-tools-seminar/*
 !/vlas-as-tools-seminar/index.html
 !/vlas-as-tools-seminar/SPEAKER_SCRIPT.md
+
+# README와 첫 화면에 쓰는 발표 표지 이미지
+!/assets/
+/assets/*
+!/assets/*-cover.png
