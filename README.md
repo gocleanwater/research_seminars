@@ -52,7 +52,6 @@
 | 구성 | 다루는 내용 | 발표 | 대본 |
 | :--- | :--- | :---: | :---: |
 | **전체** | Figure 2 호출 구조 · TAPT · Appendix D RL · 실험과 결론 · 예상 질문 | [열기](https://gocleanwater.github.io/research_seminars/vlas-as-tools-seminar/) | [읽기](./vlas-as-tools-seminar/SPEAKER_SCRIPT.md) |
-| **20분** | Figure 2 호출 예시 · TAPT · 두 가설의 대표 결과 · 한계와 Q&A | [열기](https://gocleanwater.github.io/research_seminars/vlas-as-tools-seminar/20min/) | [읽기](./vlas-as-tools-seminar/20min/SPEAKER_SCRIPT.md) |
 
 ## 💻 발표 화면 사용법
 
@@ -81,8 +80,7 @@ research_seminars/
 │   └── SPEAKER_SCRIPT*.md       # 전체 · Part별 대본
 └── vlas-as-tools-seminar/
     ├── index.html               # 전체 발표
-    ├── SPEAKER_SCRIPT.md        # 전체 대본
-    └── 20min/                   # 20분 발표와 대본
+    └── SPEAKER_SCRIPT.md        # 전체 대본
 ```
 
 GitHub에는 발표 실행 파일, 최신 대본, 표지 이미지만 게시합니다.
