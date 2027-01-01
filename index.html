@@ -7,7 +7,7 @@
   <style>
     :root { color-scheme: light; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #f8fbfc; color: #142b40;
+    body { margin: 0; word-break: keep-all; background: #f8fbfc; color: #142b40;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
     main { max-width: 1040px; margin: 0 auto; padding: 72px 24px; }
     .eyebrow { color: #167e7a; font-size: 14px; letter-spacing: .12em;
@@ -25,7 +25,13 @@
     .cover:focus-visible { outline-offset: -3px; }
     .cover img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
     .body { display: flex; flex: 1; flex-direction: column; padding: 24px; }
-    h2 { margin: 0 0 10px; font-size: 24px; line-height: 1.35; }
+    h2 { margin: 64px 0 0; font-size: 28px; line-height: 1.35; }
+    h2 + ul { margin-top: 24px; }
+    h3 { margin: 0 0 10px; font-size: 24px; line-height: 1.35; }
+    .notes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .notes a { padding: 10px 18px; background: #fff; border: 1px solid #cfe0e0; border-radius: 999px;
+      color: #167e7a; font-weight: 700; }
+    h2 + p { margin: 10px 0 0; color: #526878; font-size: 16px; line-height: 1.7; }
     li p { margin: 0 0 20px; color: #526878; font-size: 16px; line-height: 1.7; }
     .links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
     .open { margin-top: auto; color: #167e7a; font-weight: 700; }
@@ -36,12 +42,13 @@
   <main>
     <div class="eyebrow">Research Seminars</div>
     <h1>논문 세미나</h1>
-    <p class="intro">논문의 구조와 실험을 함께 살펴보는 HTML 발표 자료입니다.</p>
+    <p class="intro">딥러닝 기초부터 로봇 AI까지, 논문의 구조와 실험을 함께 살펴보는 HTML 발표 자료입니다.</p>
+    <h2>로봇 AI</h2>
     <ul>
       <li>
         <a class="cover" href="./rldx-1-seminar/"><img src="./assets/rldx-1-cover.png" alt="RLDX-1 Technical Report 발표 열기" width="1136" height="639"></a>
         <div class="body">
-          <h2>RLDX-1 Technical Report</h2>
+          <h3>RLDX-1 Technical Report</h3>
           <p>움직임·기억·물리 센싱을 결합한 범용 로봇 조작 모델</p>
           <div class="links open">
             <a href="./rldx-1-seminar/">전체 발표 →</a>
@@ -58,7 +65,7 @@
       <li>
         <a class="cover" href="./vlas-as-tools-seminar/"><img src="./assets/vlas-as-tools-cover.png" alt="VLAs-as-Tools 발표 열기" width="1136" height="639"></a>
         <div class="body">
-          <h2>VLAs-as-Tools</h2>
+          <h3>VLAs-as-Tools</h3>
           <p>계획하는 VLM agent가 학습된 VLA들을 tool로 호출하는 긴 작업 로봇 조작</p>
           <div class="links open">
             <a href="./vlas-as-tools-seminar/">전체 발표 →</a>
@@ -69,6 +76,88 @@
         </div>
       </li>
     </ul>
+    <h2>딥러닝 기초</h2>
+    <ul>
+      <li>
+        <a class="cover" href="./likelihood-seminar/"><img src="./assets/likelihood-cover.png" alt="Likelihood 발표 열기" width="1136" height="639" loading="lazy"></a>
+        <div class="body">
+          <h3>Likelihood</h3>
+          <p>본 데이터를 가장 잘 설명하는 parameter 고르기</p>
+          <div class="links open">
+            <a href="./likelihood-seminar/">전체 발표 →</a>
+          </div>
+          <div class="links scripts">
+            <a href="https://github.com/gocleanwater/research_seminars/blob/main/likelihood-seminar/SPEAKER_SCRIPT.md">전체 대본</a>
+            <a href="https://sudden-neptune-99c.notion.site/Likelihood-383ac364b18880b8bb33efdc37984007">노션 글</a>
+          </div>
+        </div>
+      </li>
+      <li>
+        <a class="cover" href="./vae-seminar/"><img src="./assets/vae-cover.png" alt="VAE 발표 열기" width="1136" height="639" loading="lazy"></a>
+        <div class="body">
+          <h3>VAE</h3>
+          <p>이미지를 latent의 분포로 압축하고, 거기서 새 이미지를 만드는 모델</p>
+          <div class="links open">
+            <a href="./vae-seminar/">전체 발표 →</a>
+          </div>
+          <div class="links scripts">
+            <a href="https://github.com/gocleanwater/research_seminars/blob/main/vae-seminar/SPEAKER_SCRIPT.md">전체 대본</a>
+            <a href="https://sudden-neptune-99c.notion.site/VAE-383ac364b188804d8289e2598ca359a0">노션 글</a>
+          </div>
+        </div>
+      </li>
+      <li>
+        <a class="cover" href="./transformer-seminar/"><img src="./assets/transformer-cover.png" alt="Transformer 발표 열기" width="1136" height="639" loading="lazy"></a>
+        <div class="body">
+          <h3>Transformer</h3>
+          <p>RNN 없이 attention만으로 문장을 읽고 번역하는 모델</p>
+          <div class="links open">
+            <a href="./transformer-seminar/">전체 발표 →</a>
+          </div>
+          <div class="links scripts">
+            <a href="https://github.com/gocleanwater/research_seminars/blob/main/transformer-seminar/SPEAKER_SCRIPT.md">전체 대본</a>
+            <a href="https://sudden-neptune-99c.notion.site/Transformer-Attention-is-All-You-Need-383ac364b188802eb8cadbb416e1ffa7">노션 글</a>
+          </div>
+        </div>
+      </li>
+      <li>
+        <a class="cover" href="./tcn-seminar/"><img src="./assets/tcn-cover.png" alt="TCN 발표 열기" width="1136" height="639" loading="lazy"></a>
+        <div class="body">
+          <h3>TCN</h3>
+          <p>RNN 없이 convolution만으로 시퀀스를 다루는 구조</p>
+          <div class="links open">
+            <a href="./tcn-seminar/">전체 발표 →</a>
+          </div>
+          <div class="links scripts">
+            <a href="https://github.com/gocleanwater/research_seminars/blob/main/tcn-seminar/SPEAKER_SCRIPT.md">전체 대본</a>
+            <a href="https://sudden-neptune-99c.notion.site/TCN-Dilated-Convolutions-384ac364b188800e8d65f655afc3d9aa">노션 글</a>
+          </div>
+        </div>
+      </li>
+      <li>
+        <a class="cover" href="./ssl-seminar/"><img src="./assets/ssl-cover.png" alt="SSL 발표 열기" width="1136" height="639" loading="lazy"></a>
+        <div class="body">
+          <h3>SSL</h3>
+          <p>사람이 붙인 label 없이 이미지 표현을 배우는 논문 네 편</p>
+          <div class="links open">
+            <a href="./ssl-seminar/">전체 발표 →</a>
+          </div>
+          <div class="links scripts">
+            <a href="https://github.com/gocleanwater/research_seminars/blob/main/ssl-seminar/SPEAKER_SCRIPT.md">전체 대본</a>
+            <a href="https://sudden-neptune-99c.notion.site/SSL-Self-Supervised-Learning-38fac364b18880378b0ec4a400161c71">노션 글</a>
+          </div>
+        </div>
+      </li>
+    </ul>
+    <h2>노션 글</h2>
+    <p>발표로 만들지 않은 CNN 논문 정리입니다.</p>
+    <div class="notes">
+      <a href="https://sudden-neptune-99c.notion.site/ResNet-Deep-Residual-Learning-for-Image-Recognition-37aac364b18880b69054c0de181001d3">ResNet</a>
+      <a href="https://sudden-neptune-99c.notion.site/GoogLeNet-Going-deeper-with-convolutions-383ac364b188802bbfa0cf026af3c31b">GoogLeNet</a>
+      <a href="https://sudden-neptune-99c.notion.site/SeNet-Squeeze-and-Excitation-Networks-383ac364b18880518edfe9dbb2ad74a0">SENet</a>
+      <a href="https://sudden-neptune-99c.notion.site/Xception-Deep-Learning-with-Depthwise-Separable-Convolutions-383ac364b18880098878e82d652ee300">Xception</a>
+      <a href="https://sudden-neptune-99c.notion.site/CBAM-Convolutional-Block-Attention-Module-383ac364b1888051bd3bed8373d72d85">CBAM</a>
+    </div>
   </main>
 </body>
 </html>
