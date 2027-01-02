@@ -16,13 +16,13 @@
 
 ```mermaid
 flowchart LR
-    L["🎯 Likelihood"] -->|"log p(x), ELBO"| V["🎲 VAE"]
-    C["📝 ResNet"] -->|"Residual Connection"| N["⏱️ TCN"]
-    C -->|"Residual Connection"| T["🔤 Transformer"]
-    C -->|"이미지 encoder"| S["🧩 SSL"]
-    T -->|"ViT, MAE"| S
+    C["📝 ResNet"] -->|"Residual Connection"| T["🔤 Transformer"]
     T -->|"VLM, VLA의 바탕"| A["🤖 RLDX-1"]
     T -->|"VLM, VLA의 바탕"| B["🧰 VLAs-as-Tools"]
+    T -->|"ViT, MAE"| S["🧩 SSL"]
+    C -->|"이미지 encoder"| S
+    C -->|"Residual Connection"| N["⏱️ TCN"]
+    L["🎯 Likelihood"] -->|"log p(x), ELBO"| V["🎲 VAE"]
 ```
 
 <a id="robot"></a>
